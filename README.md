@@ -58,5 +58,5 @@ docs/            arquitetura, banco, segurança, deploy, integrações
 ## Documentação
 
 - [Arquitetura](docs/ARCHITECTURE.md) · [Banco de dados](docs/DATABASE.md) · [Segurança](docs/SECURITY.md)
-- [Deploy](docs/DEPLOY.md) · [Integrações e credenciais](docs/INTEGRATIONS.md) · [Design system](docs/DESIGN.md)
+- [Criar contas (passo a passo simples)](docs/CONTAS.md) · [Deploy](docs/DEPLOY.md) · [Integrações e credenciais](docs/INTEGRATIONS.md) · [Design system](docs/DESIGN.md)
 - [API](docs/API.md) · [MCP](docs/MCP.md) · [Telefonia](docs/TELEPHONY.md)
