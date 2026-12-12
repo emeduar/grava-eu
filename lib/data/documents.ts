@@ -120,10 +120,9 @@ export type MeetingDocuments = {
 export async function getMeetingDocuments(
   user: CurrentUser,
   meetingId: string,
-  ownerId: string,
+  isOwner: boolean,
 ): Promise<MeetingDocuments> {
   const supabase = await createClient();
-  const isOwner = ownerId === user.id;
 
   const [{ data: tr }, { data: speakers }, { data: changes }, { data: summary }, { data: minutes }, { data: tasks }] =
     await Promise.all([

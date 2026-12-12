@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Exportação de PDF: o pdfmake lê fontes do disco, então não é empacotado
+  serverExternalPackages: ["pdfmake"],
+  outputFileTracingIncludes: { "/**": ["./node_modules/pdfmake/fonts/Roboto/**", "./public/icons/icon-192.png"] },
   turbopack: {
     rules: {
       "*.css": {

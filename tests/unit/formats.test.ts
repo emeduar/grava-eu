@@ -64,11 +64,17 @@ describe("formatos de importação", () => {
 });
 
 describe("status do processamento", () => {
-  it("explica que a transcrição chega na próxima etapa", () => {
-    expect(jobStatusText("transcribe", "queued")).toMatch(/próxima etapa/);
+  it("explica quando falta ligar o serviço", () => {
+    expect(jobStatusText("transcribe", "queued", { transcription: false, ai: false })).toMatch(/falta a chave/);
+    expect(jobStatusText("summarize", "queued", { transcription: true, ai: false })).toMatch(/IA/);
+    expect(jobStatusText("transcribe", "queued", { transcription: true, ai: true })).toBe("Na fila");
     expect(jobStatusText("extract_audio", "awaiting_quota")).toMatch(/cota/);
   });
-  it("atualiza a tela só enquanto o áudio é preparado", () => {
+  it("atualiza a tela só enquanto há trabalho que vai andar", () => {
+    expect(
+      isProcessingActive([{ kind: "transcribe", status: "queued" }], { transcription: true, ai: false }),
+    ).toBe(true);
+    expect(isProcessingActive([{ kind: "summarize", status: "running" }])).toBe(true);
     expect(isProcessingActive([{ kind: "extract_audio", status: "running" }])).toBe(true);
     expect(
       isProcessingActive([
