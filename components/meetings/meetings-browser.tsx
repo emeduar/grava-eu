@@ -39,6 +39,7 @@ import {
   createTagAction,
   deleteFolderAction,
   deleteTagAction,
+  emptyTrashAction,
   renameFolderAction,
   type OrganizeResult,
 } from "@/lib/actions/organize";
@@ -88,6 +89,8 @@ export function MeetingsBrowser({ page, folders, tags, params, timeZone }: Props
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [q, setQ] = useState(params.q ?? "");
   const [confirmPurge, setConfirmPurge] = useState(false);
+  const [confirmEmpty, setConfirmEmpty] = useState(false);
+  const [purgeOne, setPurgeOne] = useState<MeetingListItem | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const view = params.view ?? "active";
   const inTrash = view === "trash";
@@ -235,7 +238,14 @@ export function MeetingsBrowser({ page, folders, tags, params, timeZone }: Props
             />
             Selecionar todas desta página
           </label>
-          <span aria-live="polite">{plural(page.total, "conversa", "conversas")}</span>
+          <span className="flex items-center gap-2">
+            <span aria-live="polite">{plural(page.total, "conversa", "conversas")}</span>
+            {inTrash && page.total > 0 ? (
+              <Button size="sm" variant="destructive" disabled={pending} onClick={() => setConfirmEmpty(true)}>
+                <Trash2 aria-hidden /> Esvaziar lixeira
+              </Button>
+            ) : null}
+          </span>
         </div>
 
         {inTrash ? (
@@ -321,6 +331,52 @@ export function MeetingsBrowser({ page, folders, tags, params, timeZone }: Props
                       >
                         <Star className={cn("size-4", m.isFavorite && "fill-amber-400 text-amber-500")} aria-hidden />
                       </Button>
+                    ) : null}
+                    {m.isOwner && !inTrash ? (
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        disabled={pending}
+                        aria-label={`Mandar “${m.title}” para a lixeira`}
+                        title="Mandar para a lixeira"
+                        onClick={() =>
+                          run(
+                            () => bulkMeetingsAction({ ids: [m.id], action: { kind: "trash" } }),
+                            () => "Conversa enviada para a lixeira. Dá para restaurar em até 30 dias.",
+                          )
+                        }
+                      >
+                        <Trash2 className="size-4" aria-hidden />
+                      </Button>
+                    ) : null}
+                    {m.isOwner && inTrash ? (
+                      <>
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          disabled={pending}
+                          aria-label={`Restaurar “${m.title}”`}
+                          title="Restaurar"
+                          onClick={() =>
+                            run(
+                              () => bulkMeetingsAction({ ids: [m.id], action: { kind: "restore" } }),
+                              () => "Conversa restaurada.",
+                            )
+                          }
+                        >
+                          <Undo2 className="size-4" aria-hidden />
+                        </Button>
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          disabled={pending}
+                          aria-label={`Excluir “${m.title}” para sempre`}
+                          title="Excluir para sempre"
+                          onClick={() => setPurgeOne(m)}
+                        >
+                          <Trash2 className="text-destructive size-4" aria-hidden />
+                        </Button>
+                      </>
                     ) : null}
                   </div>
                 </li>
@@ -472,6 +528,61 @@ export function MeetingsBrowser({ page, folders, tags, params, timeZone }: Props
               onClick={() => {
                 setConfirmPurge(false);
                 bulk({ kind: "purge" }, (n) => `${plural(n, "conversa excluída", "conversas excluídas")} para sempre.`);
+              }}
+            >
+              Excluir para sempre
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={confirmEmpty} onOpenChange={setConfirmEmpty}>
+        <DialogContent
+          title="Esvaziar a lixeira?"
+          description={`${plural(page.total, "conversa será apagada", "conversas serão apagadas")} para sempre, com áudio, transcrição, resumo e ata. Isso não pode ser desfeito.`}
+        >
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setConfirmEmpty(false)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={pending}
+              onClick={() => {
+                setConfirmEmpty(false);
+                run(
+                  () => emptyTrashAction(),
+                  (n) => `Lixeira esvaziada: ${plural(n ?? 0, "conversa excluída", "conversas excluídas")} para sempre.`,
+                  () => setSelected(new Set()),
+                );
+              }}
+            >
+              Esvaziar lixeira
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={purgeOne !== null} onOpenChange={(o) => !o && setPurgeOne(null)}>
+        <DialogContent
+          title="Excluir para sempre?"
+          description={`“${purgeOne?.title ?? ""}” será apagada com áudio, transcrição, resumo e ata. Isso não pode ser desfeito.`}
+        >
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setPurgeOne(null)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={pending}
+              onClick={() => {
+                const target = purgeOne;
+                setPurgeOne(null);
+                if (target)
+                  run(
+                    () => bulkMeetingsAction({ ids: [target.id], action: { kind: "purge" } }),
+                    () => "Conversa excluída para sempre.",
+                  );
               }}
             >
               Excluir para sempre
