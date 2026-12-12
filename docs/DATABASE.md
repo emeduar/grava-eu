@@ -40,3 +40,19 @@ Storage: bucket privado `recordings` (1 GB por arquivo, só áudio e vídeo), co
 ## Testes
 
 `npm run test:db` executa `tests/db/rls.sql` e `tests/db/capture.sql` (limites, duplicidade, retomada, Storage, fila, cota). O primeiro cria dois usuários e verifica que um não lê nem escreve dados do outro, não se promove a superadmin, não grava auditoria/consumo diretamente, e que anônimos não leem nada além dos planos.
+
+## Etapa 3 (migration 0004)
+
+| Tabela | Para quê |
+| --- | --- |
+| `participants` | Pessoas cadastradas da organização (nome, empresa, cargo, e-mail) |
+| `transcripts` | Uma versão de transcrição por conversa (`is_current`), provedor, modelo, `is_test` |
+| `meeting_speakers` | Cada voz separada (diarização), cor, `participant_id` (identidade real), `merged_into` |
+| `transcript_segments` | Trechos com início/fim, voz, texto, confiança, marcações (`inaudible`, `overlap`, `review`) |
+| `speaker_changes` | Histórico de correções (quem, quando, antes/depois) e dados para desfazer |
+| `summaries` | Resultado estruturado da IA (evidências = ids de trechos), `needs_review` |
+| `meeting_minutes` / `document_versions` | Ata (número por organização/ano, modelo, rascunho/aprovada, cabeçalho/rodapé) e todas as versões |
+| `task_history` | Alterações das tarefas (gatilho) |
+| `meeting_shares` / `share_links` | Compartilhamento por e-mail (leitor/editor) e por link com validade |
+
+`action_items` ganhou evidência, prazo como foi dito (`due_text`), voz de origem, observações, status `awaiting_confirmation` e `blocked`. Escrita só por funções `security definer` com checagem (`private.can_edit_meeting`). Testes: `tests/db/documents.sql`.

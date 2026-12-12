@@ -60,3 +60,14 @@ Formatos nesta etapa: MP3, WAV, M4A, AAC, OGG, OPUS (WhatsApp), FLAC, AMR, 3GP, 
 - **Supabase Gratuito aceita no máximo 50 MB por arquivo.** Para o limite de 1 GB do produto é preciso o plano Pro do Supabase e ajustar o limite global em Storage → Settings.
 - iPhone (PWA): a gravação para se a tela bloquear ou outro app assumir o microfone; o que já foi gravado fica salvo e pode ser recuperado. Gravação em segundo plano depende do app nativo (Fase 2).
 - Importação por link, Google Drive, OneDrive, Dropbox e compartilhamento direto do celular (Web Share Target) ficam para etapas seguintes.
+
+## Etapa 3 — transcrição e documentos
+
+Fila completa: `extract_audio` → `transcribe` → `summarize` (resumo, ata e plano de ação numa chamada estruturada).
+
+- **transcribe** (`worker/transcribe.ts`): URL temporária (6 h) do `audio.m4a` → provedor de `lib/transcription` (Deepgram ou AssemblyAI) → `save_transcript` grava transcrição, vozes ("Participante 1…") e trechos de uma vez. Soma os segundos em `usage_metrics.transcription_seconds`. Vocabulário personalizado: nomes e empresas dos participantes cadastrados.
+- **summarize** (`worker/summarize.ts`): monta a transcrição com ids curtos (`s12`, `v2`), chama `lib/ai` (OpenAI, JSON Schema estrito, `store:false`), passa pela validação anti-invenção, gera a ata em Markdown (`{{NUMERO}}` é preenchido no banco), e `save_analysis` cria resumo, nova versão da ata (rascunho) e tarefas "aguardando confirmação" com evidência.
+- **Sem chave**, a etapa correspondente fica na fila ("aguardando — falta a chave") e roda sozinha quando a chave for configurada (`supportedKinds()` em `worker/run-job.ts`).
+- "Gerar de novo" (outro modelo de ata ou depois de corrigir participantes): `request_analysis`.
+- Variáveis no worker (local e Trigger.dev): `DEEPGRAM_API_KEY` e/ou `ASSEMBLYAI_API_KEY`, `OPENAI_API_KEY` (+ opcionais `TRANSCRIPTION_PROVIDER`, `OPENAI_MODEL`). Na Vercel também, para a tela saber se o serviço está ligado.
+- Testes/demonstração: `ALLOW_TEST_PROVIDERS=1 TRANSCRIPTION_PROVIDER=fixture AI_PROVIDER=fixture` (resultado marcado como TESTE em toda a interface e nos documentos).

@@ -1,6 +1,6 @@
 # PROGRESS — Grava Eu
 
-Atualizado em: 12/12/2026 · Etapa atual: **3 — Transcrição, IA, atas e plano de ação** (EM ANDAMENTO — trabalho parcial salvo para continuar em outra sessão; ver "Etapa 3 — passagem de bastão")
+Atualizado em: 12/12/2026 · Etapa atual: **3 — Transcrição, IA, atas e plano de ação** (concluída localmente com provedores de teste; faltam as chaves OpenAI/Deepgram/AssemblyAI)
 
 Percentuais medem o que foi implementado **e verificado** em relação ao escopo do MVP (Fase 1).
 
@@ -12,11 +12,11 @@ Percentuais medem o que foi implementado **e verificado** em relação ao escopo
 | Banco de dados | Núcleo + gravações, notas, fila, Storage privado; RLS testado | 40% |
 | Gravação | Gravação real em blocos no aparelho, envio retomável, recuperação, notas, marcações, player | 80% |
 | Importação | Áudio e vídeo em lote, WhatsApp, ligações, duplicidade, retomada, extração de áudio | 70% |
-| Transcrição | Provedores, fila e banco prontos; telas a ligar; faltam chaves | 50% |
-| Participantes | Diarização, "Quem está falando?" e histórico no banco e em componentes; telas a ligar | 45% |
-| Inteligência artificial | Camada OpenAI estruturada + validação; falta chave | 50% |
-| Atas | Geração, versões, aprovação e exportação prontas; telas a ligar | 45% |
-| Plano de ação | Tarefas com evidência, histórico e confirmação; telas a ligar | 40% |
+| Transcrição | Pronta (pós-gravação, marcações, busca, edição, sincronia); falta chave e comparação real | 70% |
+| Participantes | Diarização, "Quem está falando?" completo, histórico e desfazer | 80% |
+| Inteligência artificial | Resumos, evidências, validação anti-invenção; falta chave | 65% |
+| Atas | Modelos, editor, aprovação, versões, PDF/DOCX/MD, compartilhamento | 85% |
+| Plano de ação | Tarefas com evidência, confirmação, histórico (lista) | 60% |
 | Ligações | Pendente | 0% |
 | API REST | Pendente | 0% |
 | MCP | Pendente | 0% |
@@ -25,33 +25,21 @@ Percentuais medem o que foi implementado **e verificado** em relação ao escopo
 | GitHub | Repositório privado com main/develop e CI | 80% |
 | Vercel | Bloqueado: conta/projeto não criados | 0% |
 
-## Etapa 3 — passagem de bastão (12/12/2026, parado no meio)
+## Etapa 3 — o que foi entregue e verificado (12/12/2026)
 
-Branch: `claude/project-thread-aq8k5s` (PR em rascunho para `develop`). Tudo compila: `lint` ok · `typecheck` ok · 208 testes de unidade ok · `test:db` (etapas 1 e 2) ok com a migration nova aplicada.
+- **Transcrição** com camada de abstração (Deepgram nova-3 e AssemblyAI), marcações `[Trecho inaudível]`/sobreposição/revisão, script de comparação pt-BR (`scripts/compare-transcription.ts`, `docs/TRANSCRIPTION.md`).
+- **Vozes e participantes**: separação automática com cores, tempo de fala, intervenções e %; **"Quem está falando?"** com ouvir trecho, nome novo ou existente, empresa, cargo, e-mail; aplicar em todas as falas, só nesta fala ou daqui em diante; alterar quem falou, separar, dividir uma fala, unificar duplicados, corrigir texto, histórico com antes/depois e desfazer. Correções atualizam rascunho da ata e tarefas não confirmadas; ata aprovada fica preservada e marcada "para revisar".
+- **IA** (OpenAI, resposta estruturada validada): os 22 itens da spec 11, evidências clicáveis (ouvir trecho / abrir na transcrição), "Não definido" para o que não foi dito, decisões × sugestões, contradições e informações incompletas, datas relativas pelo dia da reunião (`docs/AI.md`).
+- **Ata**: 10 modelos, rascunho → aprovação, editor com tabela e assinatura, versões, comparação e restauração, cabeçalho/rodapé, exportação **PDF, DOCX e Markdown** (marca d'água RASCUNHO/TESTE).
+- **Plano de ação**: tarefas com evidência, prazo dito e data calculada, "aguardando confirmação" → confirmar/descartar, editar, concluir, histórico; tela Tarefas com os status novos.
+- **Compartilhamento**: por e-mail (pode ver / pode editar) e link só leitura com validade, com página pública `/s/[token]` e download.
+- **Fila**: `extract_audio` → `transcribe` → `summarize`; sem chave a etapa espera na fila.
 
-### Pronto e testado
-- **Transcrição** (`lib/transcription/`): Deepgram (nova-3, pt-BR) e AssemblyAI com camada de abstração, normalização, marcações `[Trecho inaudível]`/sobreposição/revisão, provedor de TESTE (`fixture`, só com `ALLOW_TEST_PROVIDERS=1`). Script de comparação pt-BR: `scripts/compare-transcription.ts` (doc: `docs/TRANSCRIPTION.md`). **Não rodado: faltam as chaves.**
-- **IA** (`lib/ai/`): esquema estruturado (`schema.ts`, os 22 itens da spec 11), OpenAI Responses API com JSON Schema estrito e `store:false`, prompt, validação anti-invenção (`sanitize.ts`: evidência obrigatória, responsáveis/valores/prazos só se ditos, "Não definido"), datas relativas pt-BR (`lib/dates/relative.ts`), ata em Markdown por modelo (`minutes.ts`, 10 modelos), IA de TESTE (`fixture`). Doc: `docs/AI.md`.
-- **Exportação** (`lib/export/`): Markdown → PDF (pdfmake), DOCX (docx) e .md, com cabeçalho, rodapé, nº de página, marca d'água e assinaturas.
-- **Banco** (`supabase/migrations/20261212000004_transcripts_documents.sql`, aplicada no local): participants, transcripts, meeting_speakers, transcript_segments, speaker_changes (histórico + desfazer), summaries, meeting_minutes, document_versions, task_history, meeting_shares, share_links; RLS; funções `save_transcript`/`save_analysis` (worker), `identify_speaker` (voz/fala/daqui em diante), `reassign_segment`, `merge_speakers`, `split_segment`, `undo_speaker_change`, `edit_segment_text`, `save_minutes_version`, `approve_minutes`, `restore_minutes_version`, `update_minutes_settings`, `request_analysis`, tarefas (`update/create/delete_action_item`), compartilhamento (`share_meeting`, `revoke_share`, `create_share_link`, `revoke_share_link`, `get_shared_meeting` para link público). `types/database.ts` regenerado.
-- **Worker**: `worker/transcribe.ts` e `worker/summarize.ts`; fila extract_audio → transcribe → summarize. Sem chave, a etapa fica na fila (não falha). Testado de ponta a ponta no local com provedores de teste: transcrição (17 trechos, 3 vozes), ata 001/2026 em rascunho, 2 tarefas "aguardando confirmação" com prazo "sexta-feira" convertido em data.
-- **Componentes de tela prontos, AINDA NÃO LIGADOS na página da conversa** (`components/documents/`): transcrição com participantes/estatísticas/busca/sincronia com o áudio, "Quem está falando?" (`identify-dialog.tsx`, todas as opções da spec 9), alterar/separar/dividir/corrigir/unificar/histórico/desfazer (`segment-dialogs.tsx`), evidências (`evidence.tsx`), resumo (`summary-panel.tsx`), ata com editor, aprovação, versões, comparação e restauração (`minutes-panel.tsx`), plano de ação (`tasks-panel.tsx`), visualizador seguro de Markdown (`markdown-view.tsx`). Dados: `lib/data/documents.ts`; ações: `lib/actions/documents.ts`. Player ganhou `playRange`/`pause`/`onTime`.
+Verificação (Supabase local): `lint` ok · `typecheck` ok · 208 testes de unidade ok · testes de banco ok (inclui `tests/db/documents.sql`: isolamento, leitor/editor, revogação, desfazer, aprovação, link público) · 16 testes ponta a ponta ok (celular e desktop; inclui o fluxo completo da etapa 3 com provedores de TESTE) · `build` ok. Telas em `/mnt/project-files/grava-eu-telas/etapa-3/`.
 
-### Falta (próximos passos, nesta ordem)
-1. **Ligar as telas**: reescrever `components/meetings/meeting-workspace.tsx` com abas (Resumo · Transcrição · Ata · Plano de ação · Notas · Processamento), criar o `DocsContext` (ver `components/documents/context.tsx`) com `getMeetingDocuments()` chamado em `app/(app)/meetings/[id]/page.tsx`; aviso de "DADOS DE TESTE" quando `transcript.isTest`/`summary.isTest`; atualizar `lib/meeting-status.ts` (textos de transcribe/summarize e `isProcessingActive`).
-2. **Exportar**: rota `app/(app)/meetings/[id]/export/route.ts` (`?doc=minutes|summary&format=pdf|docx|md&version=N`) usando `lib/export` (runtime Node; talvez `serverExternalPackages: ["pdfmake"]` no next.config).
-3. **Compartilhar**: diálogo (convidar e-mail leitor/editor, link com validade e opção de transcrição, revogar) + página pública `app/s/[token]/page.tsx` via `get_shared_meeting` (fora das rotas protegidas).
-4. Tela **Tarefas** (`app/(app)/tasks`, `lib/data/tasks.ts`): incluir status novos `awaiting_confirmation` e `blocked` (labels em `lib/task-status.ts`).
-5. **Testes**: `tests/db/documents.sql` (RLS das tabelas novas, compartilhamento, desfazer), e2e da etapa 3 (rodar o worker com `ALLOW_TEST_PROVIDERS=1 TRANSCRIPTION_PROVIDER=fixture AI_PROVIDER=fixture`), adicionar ao CI.
-6. Screenshots celular/desktop em `/mnt/project-files/grava-eu-telas/etapa-3/`; atualizar docs (PROCESSING, DATABASE, SECURITY com provedores fora do Brasil) e esta tabela de progresso.
-7. Rodar a comparação Deepgram × AssemblyAI com ≥10 amostras reais e escolher o provedor (`docs/TRANSCRIPTION.md`).
+**Importante:** sem as chaves, tudo foi verificado com provedores de TESTE (marcados como teste na tela e nos documentos). A qualidade real em português só será medida com as chaves e a comparação Deepgram × AssemblyAI.
 
-### O que o responsável precisa providenciar
-- `OPENAI_API_KEY` (IA), `DEEPGRAM_API_KEY` e/ou `ASSEMBLYAI_API_KEY` (transcrição) — na Vercel e no Trigger.dev.
-- Nada foi publicado em produção; a migration 0004 só foi aplicada no Supabase local.
-
-### Como rodar localmente (resumo)
-`npm ci` · `npx supabase start` · `.env.local` com as chaves locais · demonstração: `node --import tsx scripts/seed-demo.ts tests/e2e/fixtures/reuniao-cliente.mp3` e depois `ALLOW_TEST_PROVIDERS=1 TRANSCRIPTION_PROVIDER=fixture AI_PROVIDER=fixture npm run worker -- --once`.
+Fica para depois (fora do critério 28.4/28.5 ou dependente de chaves): comparação real dos provedores e escolha do principal; logotipo próprio na ata (hoje usa a marca Grava Eu); importação de transcrições prontas e documentos; tradução; memória de voz (Fase 2).
 
 ## Etapa 2 — o que foi entregue e verificado
 
@@ -105,6 +93,6 @@ Verificação (12/12/2026, ambiente local com Supabase local): `lint` ok · `typ
 11. Domínio e e-mail remetente: a definir.
 12. Logo e textos da landing: marca provisória em uso, a definir.
 
-## Próxima etapa (3)
+## Próxima etapa (4)
 
-Transcrição (avaliação Deepgram × AssemblyAI em português), diarização, identificação manual de participantes, importação de transcrições prontas (TXT, SRT, VTT, JSON) e documentos.
+Histórico e organização (pastas, etiquetas, favoritos, busca), API REST básica e MCP básico (spec 16, 18 e 19); importação de transcrições prontas (TXT, SRT, VTT, JSON). Antes: ligar as chaves e rodar a comparação de transcrição.

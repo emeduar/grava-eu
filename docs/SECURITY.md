@@ -30,3 +30,11 @@ Transcrição (Deepgram ou AssemblyAI) e LLM (OpenAI) processam dados fora do Br
 ## Pendências jurídicas
 
 Termos de uso, política de privacidade e encarregado (DPO) dependem de definição e revisão jurídica antes do lançamento comercial.
+
+## Etapa 3 — provedores externos e compartilhamento
+
+- Transcrição (Deepgram/AssemblyAI) e IA (OpenAI) processam o áudio e o texto **fora do Brasil**. OpenAI é chamada com `store: false`. Informar na política de privacidade.
+- O provedor de transcrição recebe só uma URL temporária do áudio (6 h).
+- Ata exibida sem HTML gerado a partir do texto (mesmo leitor dos exportadores), evitando XSS entre quem compartilha.
+- Compartilhamento: por e-mail (o convidado entra com o mesmo e-mail), leitor ou editor, revogável; link público só leitura, token aleatório de 192 bits, validade de 1 a 90 dias, contador de acessos, revogável, lido por `get_shared_meeting` (nunca acesso direto às tabelas).
+- Provedores de TESTE só ligam com `ALLOW_TEST_PROVIDERS=1` e o resultado é marcado como teste.
