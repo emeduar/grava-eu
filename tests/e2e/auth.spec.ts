@@ -29,6 +29,15 @@ test.describe("autenticação", () => {
     await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Criar conta grátis" }).click();
 
+    // Onboarding em 3 telas (spec 30.1)
+    await expect(page).toHaveURL(/\/onboarding/);
+    await expect(page.getByLabel("Como você se chama?")).toHaveValue("Maria Teste");
+    await page.getByText("Reuniões de trabalho").click();
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Continuar sem testar" }).click();
+    await expect(page.getByRole("heading", { name: "Tudo pronto!" })).toBeVisible();
+    await page.getByRole("button", { name: "Ir para o início" }).click();
+
     await expect(page).toHaveURL(/\/dashboard/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Maria!");
     await expect(page.getByText("Plano Gratuito")).toBeVisible();

@@ -44,6 +44,11 @@ for (const [label, size] of Object.entries(sizes)) {
   await page.getByLabel("Senha").fill(password);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Criar conta grátis" }).click();
+  await page.waitForURL(/onboarding/);
+  await page.getByText("Reuniões de trabalho").click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Continuar sem testar" }).click();
+  await page.getByRole("button", { name: "Ir para o início" }).click();
   await page.waitForURL(/dashboard/);
   await ctx.close();
 }

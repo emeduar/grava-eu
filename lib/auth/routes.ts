@@ -1,4 +1,13 @@
-export const PROTECTED_PREFIXES = ["/dashboard", "/meetings", "/recording", "/tasks", "/profile", "/reset-password"] as const;
+export const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/meetings",
+  "/recording",
+  "/tasks",
+  "/profile",
+  "/import",
+  "/onboarding",
+  "/reset-password",
+] as const;
 export const AUTH_PATHS = ["/login", "/signup", "/forgot-password"] as const;
 
 export function isProtectedPath(pathname: string): boolean {

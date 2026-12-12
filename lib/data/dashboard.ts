@@ -23,7 +23,7 @@ export type UsageSummary = {
 export async function getTaskCounts(user: CurrentUser) {
   const supabase = await createClient();
   const nowIso = new Date().toISOString();
-  const open = ["todo", "in_progress", "waiting"] as const;
+  const open = ["awaiting_confirmation", "todo", "in_progress", "waiting", "blocked"] as const;
   const [pending, overdue] = await Promise.all([
     supabase.from("action_items").select("id", { count: "exact", head: true }).in("status", open).or(`created_by.eq.${user.id},assignee_id.eq.${user.id}`),
     supabase

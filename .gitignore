@@ -48,3 +48,6 @@ supabase/.branches/
 /test-results/
 /playwright-report/
 /screenshots/
+
+# Trigger.dev
+.trigger

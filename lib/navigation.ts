@@ -1,11 +1,4 @@
-import {
-  CheckSquare,
-  Home,
-  MessagesSquare,
-  Mic,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react";
+import { CheckSquare, Home, MessagesSquare, Mic, Upload, UserRound, type LucideIcon } from "lucide-react";
 
 export type NavItem = {
   href: string;
@@ -30,7 +23,17 @@ export const CURRENT_PHASE = 1 as const;
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Início", icon: Home, phase: 1, enabled: true, mobile: true, desktop: true },
   { href: "/meetings", label: "Conversas", icon: MessagesSquare, phase: 1, enabled: true, mobile: true, desktop: true },
-  { href: "/recording", label: "Gravar", icon: Mic, phase: 1, enabled: true, primary: true, mobile: true, desktop: true },
+  {
+    href: "/recording",
+    label: "Gravar",
+    icon: Mic,
+    phase: 1,
+    enabled: true,
+    primary: true,
+    mobile: true,
+    desktop: true,
+  },
+  { href: "/import", label: "Importar", icon: Upload, phase: 1, enabled: true, mobile: false, desktop: true },
   { href: "/tasks", label: "Tarefas", icon: CheckSquare, phase: 1, enabled: true, mobile: true, desktop: true },
   { href: "/profile", label: "Perfil", icon: UserRound, phase: 1, enabled: true, mobile: true, desktop: true },
 ];
