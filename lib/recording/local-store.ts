@@ -33,6 +33,8 @@ export type LocalSession = {
   notes: LocalNote[];
   meetingId?: string;
   deviceLabel?: string;
+  /** Onde a gravação começou (só com a permissão do navegador). */
+  location?: { lat: number; lng: number; accuracy: number | null; capturedAt: string };
 };
 
 type ChunkRow = { sessionId: string; seq: number; blob: Blob };

@@ -74,7 +74,7 @@ async function ProfileContent() {
   const supabase = await createClient();
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, display_name, phone, company, job_title, created_at")
+    .select("full_name, display_name, phone, company, job_title, city, created_at")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -110,6 +110,7 @@ async function ProfileContent() {
             phone: profile?.phone ?? "",
             company: profile?.company ?? "",
             jobTitle: profile?.job_title ?? "",
+            city: profile?.city ?? "",
           }}
         />
       </CardContent>

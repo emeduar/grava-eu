@@ -1,0 +1,163 @@
+-- =============================================================================
+-- Grava Eu — Painel de administração e localização das gravações.
+--
+-- * Administrador da plataforma: profiles.is_platform_admin (já existe e o
+--   usuário não consegue mudar sozinho: trigger protect_profile_columns).
+--   As funções admin_* conferem isso e registram cada consulta em audit_logs.
+--   Elas mostram dados de conta e números de uso, nunca o conteúdo das conversas.
+-- * Cidade no perfil (opcional), para o painel.
+-- * Localização da gravação: guardada na conversa só com a permissão do
+--   navegador; o dono pode apagar. Não aparece em links compartilhados nem na API.
+-- =============================================================================
+
+alter table public.profiles
+  add column city text check (city is null or char_length(city) <= 120);
+
+alter table public.meetings
+  add column location_lat double precision check (location_lat is null or location_lat between -90 and 90),
+  add column location_lng double precision check (location_lng is null or location_lng between -180 and 180),
+  add column location_accuracy_m real check (location_accuracy_m is null or location_accuracy_m >= 0),
+  add column location_label text check (location_label is null or char_length(location_label) <= 300),
+  add column location_city text check (location_city is null or char_length(location_city) <= 120),
+  add column location_captured_at timestamptz,
+  add constraint meetings_location_pair check ((location_lat is null) = (location_lng is null));
+create index meetings_owner_city_idx on public.meetings (owner_id, location_city) where location_city is not null;
+
+-- -----------------------------------------------------------------------------
+-- Administração
+-- -----------------------------------------------------------------------------
+create or replace function private.is_platform_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((select p.is_platform_admin from public.profiles p where p.id = (select auth.uid())), false);
+$$;
+grant execute on function private.is_platform_admin() to authenticated;
+
+create or replace function public.admin_overview()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_result jsonb;
+begin
+  if v_uid is null or not private.is_platform_admin() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+
+  select jsonb_build_object(
+    'users', (select count(*) from auth.users),
+    'users_7d', (select count(*) from auth.users where created_at >= now() - interval '7 days'),
+    'users_30d', (select count(*) from auth.users where created_at >= now() - interval '30 days'),
+    'active_30d', (select count(*) from auth.users where last_sign_in_at >= now() - interval '30 days'),
+    'meetings', (select count(*) from public.meetings where deleted_at is null),
+    'meetings_30d', (select count(*) from public.meetings where deleted_at is null and created_at >= now() - interval '30 days'),
+    'seconds', (select coalesce(sum(duration_seconds), 0) from public.meetings where deleted_at is null),
+    'storage_bytes', (select coalesce(sum(size_bytes), 0) from public.recordings where deleted_at is null and status <> 'failed')
+  ) into v_result;
+
+  insert into public.audit_logs (user_id, action, entity_type, metadata)
+  values (v_uid, 'admin.overview_viewed', 'platform', '{}'::jsonb);
+  return v_result;
+end;
+$$;
+revoke all on function public.admin_overview() from public, anon;
+grant execute on function public.admin_overview() to authenticated;
+
+create or replace function public.admin_list_users(
+  p_search text default null,
+  p_limit integer default 50,
+  p_offset integer default 0
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_q text := nullif(trim(coalesce(p_search, '')), '');
+  v_limit integer := least(greatest(coalesce(p_limit, 50), 1), 1000);
+  v_offset integer := greatest(coalesce(p_offset, 0), 0);
+  v_total bigint;
+  v_rows jsonb;
+begin
+  if v_uid is null or not private.is_platform_admin() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+
+  with base as (
+    select u.id, u.email::text as email, u.created_at, u.last_sign_in_at,
+           p.full_name, p.display_name, p.phone, p.company, p.job_title, p.city, p.is_platform_admin,
+           p.default_organization_id
+    from auth.users u
+    left join public.profiles p on p.id = u.id
+    where v_q is null
+       or u.email ilike '%' || v_q || '%'
+       or p.full_name ilike '%' || v_q || '%'
+       or p.company ilike '%' || v_q || '%'
+       or p.job_title ilike '%' || v_q || '%'
+       or p.city ilike '%' || v_q || '%'
+  )
+  select count(*) into v_total from base;
+
+  with base as (
+    select u.id, u.email::text as email, u.created_at, u.last_sign_in_at,
+           p.full_name, p.display_name, p.phone, p.company, p.job_title, p.city, p.is_platform_admin,
+           p.default_organization_id
+    from auth.users u
+    left join public.profiles p on p.id = u.id
+    where v_q is null
+       or u.email ilike '%' || v_q || '%'
+       or p.full_name ilike '%' || v_q || '%'
+       or p.company ilike '%' || v_q || '%'
+       or p.job_title ilike '%' || v_q || '%'
+       or p.city ilike '%' || v_q || '%'
+    order by u.created_at desc
+    limit v_limit offset v_offset
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', b.id,
+    'email', b.email,
+    'full_name', b.full_name,
+    'display_name', b.display_name,
+    'phone', b.phone,
+    'company', b.company,
+    'job_title', b.job_title,
+    'city', b.city,
+    'last_recording_city', (
+      select m.location_city from public.meetings m
+      where m.owner_id = b.id and m.location_city is not null and m.deleted_at is null
+      order by m.created_at desc limit 1
+    ),
+    'is_admin', coalesce(b.is_platform_admin, false),
+    'plan', (
+      select pl.name from public.subscriptions s join public.plans pl on pl.id = s.plan_id
+      where s.organization_id = b.default_organization_id
+    ),
+    'created_at', b.created_at,
+    'last_sign_in_at', b.last_sign_in_at,
+    'meetings', (select count(*) from public.meetings m where m.owner_id = b.id and m.deleted_at is null),
+    'seconds', (select coalesce(sum(m.duration_seconds), 0) from public.meetings m where m.owner_id = b.id and m.deleted_at is null),
+    'storage_bytes', (
+      select coalesce(sum(r.size_bytes), 0) from public.recordings r
+      where r.owner_id = b.id and r.deleted_at is null and r.status <> 'failed'
+    )
+  ) order by b.created_at desc), '[]'::jsonb) into v_rows
+  from base b;
+
+  insert into public.audit_logs (user_id, action, entity_type, metadata)
+  values (v_uid, 'admin.users_listed', 'platform',
+          jsonb_build_object('search', v_q, 'limit', v_limit, 'offset', v_offset));
+
+  return jsonb_build_object('total', v_total, 'rows', v_rows);
+end;
+$$;
+revoke all on function public.admin_list_users(text, integer, integer) from public, anon;
+grant execute on function public.admin_list_users(text, integer, integer) to authenticated;
