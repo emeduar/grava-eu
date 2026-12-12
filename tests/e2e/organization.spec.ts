@@ -72,7 +72,7 @@ test.describe("organização, API e MCP", () => {
     await page.getByRole("button", { name: "Importar transcrição" }).click();
     await page.waitForURL(/\/meetings\/[0-9a-f-]{36}$/);
     await expect(page.getByRole("heading", { name: "Reunião do contrato" })).toBeVisible();
-    await expect(page.getByText("Transcrição importada")).toBeVisible();
+    await expect(page.getByText("Transcrição importada").first()).toBeVisible();
 
     // 2) Pasta e etiqueta
     await page.goto("/meetings");
