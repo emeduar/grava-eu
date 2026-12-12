@@ -85,6 +85,7 @@ export function MeetingWorkspace({ meeting }: { meeting: MeetingDetail }) {
       <div className="min-w-0 space-y-6">
         {meeting.audioUrl ? (
           <AudioPlayer
+            key={meeting.audioKey ?? "audio"}
             ref={player}
             src={meeting.audioUrl}
             peaks={meeting.recording?.peaks}

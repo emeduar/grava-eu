@@ -1,4 +1,5 @@
 import "server-only";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -22,6 +23,9 @@ export type CurrentUser = {
 export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
   if (!isSupabaseConfigured()) redirect("/login");
 
+  // O cliente do Supabase e a validação do JWT leem o relógio (Date.now). Isso só pode
+  // acontecer na hora do pedido, nunca no pré-render (Cache Components).
+  await io();
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId = claimsData?.claims?.sub;

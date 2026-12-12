@@ -474,8 +474,14 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- Jobs presos (worker caiu): voltam para a fila, ou falham se já esgotaram as tentativas
   update public.processing_jobs
-  set status = 'queued', run_after = now(), last_error = 'Tempo esgotado; tentando de novo.'
+  set status = case when attempts >= max_attempts then 'failed'::public.job_status else 'queued'::public.job_status end,
+      run_after = now(),
+      finished_at = case when attempts >= max_attempts then now() else null end,
+      last_error = case when attempts >= max_attempts
+                        then 'O processamento demorou demais e foi interrompido. Toque em "Tentar de novo".'
+                        else 'Tempo esgotado; tentando de novo.' end
   where status = 'running' and started_at < now() - interval '30 minutes';
 
   return query

@@ -40,6 +40,8 @@ export type MeetingDetail = {
     audioReady: boolean;
   } | null;
   audioUrl: string | null;
+  /** Muda só quando o arquivo tocado muda (original → áudio preparado). */
+  audioKey: string | null;
   downloadUrl: string | null;
   notes: MeetingNote[];
   jobs: MeetingJob[];
@@ -71,9 +73,11 @@ export async function getMeetingDetail(user: CurrentUser, id: string): Promise<M
   const r = recs?.[0] ?? null;
 
   let audioUrl: string | null = null;
+  let audioKey: string | null = null;
   let downloadUrl: string | null = null;
   if (r && r.status !== "uploading") {
     const playable = r.audio_path ?? r.storage_path;
+    audioKey = playable;
     const bucket = supabase.storage.from("recordings");
     const [play, dl] = await Promise.all([
       bucket.createSignedUrl(playable, URL_TTL),
@@ -112,6 +116,7 @@ export async function getMeetingDetail(user: CurrentUser, id: string): Promise<M
         }
       : null,
     audioUrl,
+    audioKey,
     downloadUrl,
     notes: (notes ?? []).map((n) => ({
       id: n.id,

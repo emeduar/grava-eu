@@ -35,6 +35,7 @@ import { uploadErrorMessage } from "@/lib/media/formats";
 import {
   appendChunk,
   createSession,
+  deleteSession,
   freeSpaceBytes,
   isLocalStoreAvailable,
   LOW_SPACE_BYTES,
@@ -402,7 +403,6 @@ export function Recorder({
     await writeChain.current;
     const s = sessionRef.current;
     if (s) {
-      const { deleteSession } = await import("@/lib/recording/local-store");
       await deleteSession(s.id);
     }
     sessionRef.current = null;
@@ -645,6 +645,8 @@ export function Recorder({
                 key={t}
                 role="tab"
                 type="button"
+                id={`rec-tab-${t}`}
+                aria-controls="rec-tabpanel"
                 aria-selected={tab === t}
                 onClick={() => setTab(t)}
                 className={cn(
@@ -659,57 +661,59 @@ export function Recorder({
               </button>
             ))}
           </div>
-          {tab === "notes" ? (
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                addNote();
-              }}
-            >
-              <Label htmlFor="rec-note" className="sr-only">
-                Nova nota
-              </Label>
-              <Input
-                id="rec-note"
-                value={noteDraft}
-                maxLength={2000}
-                placeholder="Escreva uma nota…"
-                onChange={(e) => setNoteDraft(e.target.value)}
-              />
-              <Button type="submit" variant="secondary" disabled={!noteDraft.trim()}>
-                <NotebookPen aria-hidden /> Anotar
-              </Button>
-            </form>
-          ) : null}
-          {visibleNotes.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
-              {tab === "notes"
-                ? "As notas ficam ligadas ao momento da gravação."
-                : "Toque no marcador para guardar um momento importante."}
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {visibleNotes.map((n) => (
-                <li key={n.id} className="bg-muted/60 flex items-start gap-3 rounded-xl p-3 text-sm">
-                  <span className="text-muted-foreground font-mono text-xs tabular-nums">
-                    {formatClock(n.offsetSeconds)}
-                  </span>
-                  <span className="min-w-0 flex-1 break-words">
-                    {n.kind === "bookmark" ? "Momento marcado" : n.body}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="Remover"
-                    onClick={() => persistNotes(notes.filter((x) => x.id !== n.id))}
-                    className="text-muted-foreground hover:text-destructive"
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <div id="rec-tabpanel" role="tabpanel" aria-labelledby={`rec-tab-${tab}`} className="space-y-4">
+            {tab === "notes" ? (
+              <form
+                className="flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  addNote();
+                }}
+              >
+                <Label htmlFor="rec-note" className="sr-only">
+                  Nova nota
+                </Label>
+                <Input
+                  id="rec-note"
+                  value={noteDraft}
+                  maxLength={2000}
+                  placeholder="Escreva uma nota…"
+                  onChange={(e) => setNoteDraft(e.target.value)}
+                />
+                <Button type="submit" variant="secondary" disabled={!noteDraft.trim()}>
+                  <NotebookPen aria-hidden /> Anotar
+                </Button>
+              </form>
+            ) : null}
+            {visibleNotes.length === 0 ? (
+              <p className="text-muted-foreground text-sm">
+                {tab === "notes"
+                  ? "As notas ficam ligadas ao momento da gravação."
+                  : "Toque no marcador para guardar um momento importante."}
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {visibleNotes.map((n) => (
+                  <li key={n.id} className="bg-muted/60 flex items-start gap-3 rounded-xl p-3 text-sm">
+                    <span className="text-muted-foreground font-mono text-xs tabular-nums">
+                      {formatClock(n.offsetSeconds)}
+                    </span>
+                    <span className="min-w-0 flex-1 break-words">
+                      {n.kind === "bookmark" ? "Momento marcado" : n.body}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Remover"
+                      onClick={() => persistNotes(notes.filter((x) => x.id !== n.id))}
+                      className="text-muted-foreground hover:text-destructive"
+                    >
+                      <Trash2 className="size-4" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
           <div className="border-t pt-3">
             {confirmCancel ? (
               <div className="flex flex-wrap items-center gap-2 text-sm">

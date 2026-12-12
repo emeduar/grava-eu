@@ -39,6 +39,9 @@ export const AudioPlayer = forwardRef<
   }
 >(function AudioPlayer({ src, peaks, durationHint, markers = [], downloadUrl }, ref) {
   const audioRef = useRef<HTMLAudioElement>(null);
+  // O link temporário muda a cada atualização da página; o player fica com o primeiro
+  // para não reiniciar o áudio (o componente é recriado quando o arquivo muda de fato).
+  const [stableSrc] = useState(src);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(durationHint ?? 0);
@@ -84,7 +87,7 @@ export const AudioPlayer = forwardRef<
     <section aria-label="Player de áudio" className="bg-card shadow-soft space-y-4 rounded-2xl border p-5">
       <audio
         ref={audioRef}
-        src={src}
+        src={stableSrc}
         preload="metadata"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
