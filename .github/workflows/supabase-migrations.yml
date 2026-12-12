@@ -35,7 +35,10 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.6.0
+      # link usa o pooler (IPv4); os runners do GitHub não têm IPv6 para a conexão direta
+      - name: Vincular projeto
+        run: supabase link --project-ref "$PROJECT_REF" --yes
       - name: Mostrar o que será aplicado
-        run: supabase db push --remote="$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --dry-run --yes
+        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --dry-run --yes
       - name: Aplicar migrations
-        run: supabase db push --remote="$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --yes
+        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
