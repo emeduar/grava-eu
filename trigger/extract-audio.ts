@@ -1,6 +1,6 @@
 import { logger, schedules, task, tasks } from "@trigger.dev/sdk";
 import { createAdminClient } from "../worker/admin";
-import { claimJob, executeJob } from "../worker/run-job";
+import { claimJob, executeJob, supportedKinds } from "../worker/run-job";
 
 /**
  * Tarefa no Trigger.dev (spec 30.2). As retentativas com espera crescente são
@@ -36,7 +36,7 @@ export const sweepQueue = schedules.task({
       .from("processing_jobs")
       .select("id, attempts")
       .eq("status", "queued")
-      .eq("kind", "extract_audio")
+      .in("kind", supportedKinds())
       .lte("run_after", new Date().toISOString())
       .limit(50);
     if (!data?.length) return { dispatched: 0 };
