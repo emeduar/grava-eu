@@ -39,7 +39,7 @@ jobs:
         env:
           PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
         run: |
-          PROJECT_REF=$(echo "$PROJECT_ID" | tr -cd 'a-z')
+          PROJECT_REF=$(echo "$PROJECT_ID" | grep -oE '[a-z]{20}' | head -1)
           if [ ${#PROJECT_REF} -ne 20 ]; then echo "::error::SUPABASE_PROJECT_ID deve ter 20 letras minúsculas (o ID do projeto)."; exit 1; fi
           PASS=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"],safe=""))')
           echo "::add-mask::$PASS"
