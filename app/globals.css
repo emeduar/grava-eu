@@ -1,26 +1,174 @@
 @import "tailwindcss";
 
+/*
+ * Design system do Grava Eu
+ * Paleta oficial (spec 2.4). Cores de texto foram ajustadas para contraste
+ * WCAG 2.2 AA; o cinza neutro #8B938D é usado em bordas e elementos decorativos.
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Paleta da marca */
+  --brand-petroleo: #143d32;
+  --brand-profundo: #0c2820;
+  --brand-limao: #c4fc8d;
+  --brand-gelo: #f7f8f5;
+  --brand-branco: #ffffff;
+  --brand-grafite: #202421;
+  --brand-cinza: #8b938d;
+  --brand-gravacao: #ef4444;
+  --brand-atencao: #f59e0b;
+
+  /* Tokens semânticos — modo claro */
+  --background: var(--brand-gelo);
+  --foreground: var(--brand-grafite);
+  --card: var(--brand-branco);
+  --card-foreground: var(--brand-grafite);
+  --popover: var(--brand-branco);
+  --popover-foreground: var(--brand-grafite);
+  --primary: var(--brand-petroleo);
+  --primary-foreground: var(--brand-branco);
+  --accent: var(--brand-limao);
+  --accent-foreground: var(--brand-profundo);
+  --secondary: #eaede7;
+  --secondary-foreground: var(--brand-petroleo);
+  --muted: #eef0eb;
+  --muted-foreground: #5b635e;
+  --border: #dfe3dc;
+  --input: #d3d8d0;
+  --ring: var(--brand-petroleo);
+  --record: var(--brand-gravacao);
+  --record-foreground: var(--brand-branco);
+  --warning: var(--brand-atencao);
+  --warning-foreground: #3d2800;
+  --destructive: #c62828;
+  --destructive-foreground: var(--brand-branco);
+  --success: #1f7a4d;
+  --sidebar: var(--brand-branco);
+  --nav: rgb(255 255 255 / 0.92);
+
+  --radius: 0.875rem;
+}
+
+.dark {
+  --background: #0a1f19;
+  --foreground: var(--brand-gelo);
+  --card: #102d25;
+  --card-foreground: var(--brand-gelo);
+  --popover: #102d25;
+  --popover-foreground: var(--brand-gelo);
+  --primary: var(--brand-limao);
+  --primary-foreground: var(--brand-profundo);
+  --accent: var(--brand-limao);
+  --accent-foreground: var(--brand-profundo);
+  --secondary: #173d33;
+  --secondary-foreground: var(--brand-gelo);
+  --muted: #143a30;
+  --muted-foreground: #a9b3ac;
+  --border: #1f4a3e;
+  --input: #2a5749;
+  --ring: var(--brand-limao);
+  --record: var(--brand-gravacao);
+  --record-foreground: var(--brand-branco);
+  --warning: var(--brand-atencao);
+  --warning-foreground: #2b1c00;
+  --destructive: #f87171;
+  --destructive-foreground: var(--brand-profundo);
+  --success: #6ee7a8;
+  --sidebar: var(--brand-profundo);
+  --nav: rgb(12 40 32 / 0.92);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-record: var(--record);
+  --color-record-foreground: var(--record-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-sidebar: var(--sidebar);
+  --color-nav: var(--nav);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --color-petroleo: var(--brand-petroleo);
+  --color-profundo: var(--brand-profundo);
+  --color-limao: var(--brand-limao);
+  --color-gelo: var(--brand-gelo);
+  --color-grafite: var(--brand-grafite);
+  --color-cinza: var(--brand-cinza);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 3px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+  --radius-2xl: calc(var(--radius) + 12px);
+
+  --shadow-soft: 0 1px 2px rgb(12 40 32 / 0.04), 0 4px 16px rgb(12 40 32 / 0.06);
+
+  --animate-wave: wave 1.2s ease-in-out infinite;
+  @keyframes wave {
+    0%,
+    100% {
+      transform: scaleY(0.35);
+    }
+    50% {
+      transform: scaleY(1);
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-feature-settings: "ss01", "cv11";
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
 }

@@ -1,0 +1,101 @@
+import type { Metadata } from "next";
+import { LogOut } from "lucide-react";
+import { Suspense } from "react";
+import { PageHeader } from "@/components/layout/page-header";
+import { ProfileForm } from "@/components/profile/profile-form";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getCurrentUser, initials } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { title: "Perfil" };
+
+const PROVIDER_LABEL: Record<string, string> = { email: "E-mail", google: "Google", azure: "Microsoft" };
+
+export default function ProfilePage() {
+  return (
+    <>
+      <PageHeader title="Perfil" description="Seus dados, aparência e acesso." />
+      <div className="space-y-6">
+        <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
+          <ProfileContent />
+        </Suspense>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Aparência</CardTitle>
+            <CardDescription>Escolha o tema claro, escuro ou siga o do seu aparelho.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ThemeToggle />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Sessão</CardTitle>
+            <CardDescription>Encerre o acesso neste aparelho.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form action="/auth/signout" method="post">
+              <Button type="submit" variant="outline">
+                <LogOut aria-hidden /> Sair da conta
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </>
+  );
+}
+
+async function ProfileContent() {
+  const user = await getCurrentUser();
+  const supabase = await createClient();
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name, display_name, phone, company, job_title, created_at")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  return (
+    <Card>
+      <CardHeader className="flex-row items-center gap-4 space-y-0">
+        <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-primary text-lg font-semibold text-primary-foreground">
+          {user.avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={user.avatarUrl} alt="" className="size-full object-cover" referrerPolicy="no-referrer" />
+          ) : (
+            initials(user)
+          )}
+        </span>
+        <div className="min-w-0 space-y-1">
+          <CardTitle className="truncate text-lg">{user.fullName ?? user.email}</CardTitle>
+          <CardDescription className="truncate">{user.email}</CardDescription>
+          <div className="flex flex-wrap gap-1.5">
+            {user.providers.map((p) => (
+              <Badge key={p} variant="outline">
+                {PROVIDER_LABEL[p] ?? p}
+              </Badge>
+            ))}
+            {user.organizationName ? <Badge>{user.organizationName}</Badge> : null}
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <ProfileForm
+          defaults={{
+            fullName: profile?.full_name ?? "",
+            displayName: profile?.display_name ?? "",
+            phone: profile?.phone ?? "",
+            company: profile?.company ?? "",
+            jobTitle: profile?.job_title ?? "",
+          }}
+        />
+      </CardContent>
+    </Card>
+  );
+}

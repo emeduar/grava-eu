@@ -1,0 +1,48 @@
+import "server-only";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { isSupabaseConfigured } from "@/lib/env";
+import { createClient } from "@/lib/supabase/server";
+
+export type CurrentUser = {
+  id: string;
+  email: string;
+  fullName: string | null;
+  displayName: string | null;
+  avatarUrl: string | null;
+  timezone: string;
+  organizationId: string | null;
+  organizationName: string | null;
+  providers: string[];
+};
+
+/** Camada de acesso a dados (DAL): lê a sessão e o perfil uma vez por requisição. */
+export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
+  if (!isSupabaseConfigured()) redirect("/login");
+
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub;
+  if (!userId) redirect("/login");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("id, email, full_name, display_name, avatar_url, timezone, default_organization_id, organizations:default_organization_id (name)")
+    .eq("id", userId)
+    .maybeSingle();
+
+  const claims = claimsData.claims as { email?: string; app_metadata?: { providers?: string[] } };
+  return {
+    id: userId,
+    email: profile?.email ?? claims.email ?? "",
+    fullName: profile?.full_name ?? null,
+    displayName: profile?.display_name ?? null,
+    avatarUrl: profile?.avatar_url ?? null,
+    timezone: profile?.timezone ?? "America/Sao_Paulo",
+    organizationId: profile?.default_organization_id ?? null,
+    organizationName: profile?.organizations?.name ?? null,
+    providers: claims.app_metadata?.providers ?? [],
+  };
+});
+
+export { firstName, initials } from "@/lib/auth/session-helpers";

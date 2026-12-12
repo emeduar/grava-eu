@@ -1,69 +1,66 @@
-import Image from "next/image";
+import Link from "next/link";
+import { CheckSquare, FileText, Lock, Mic } from "lucide-react";
+import { Logo } from "@/components/brand/logo";
+import { Waveform } from "@/components/brand/waveform";
+import { Button } from "@/components/ui/button";
 
-export default function Home() {
+const FEATURES = [
+  { icon: Mic, title: "Grave ou importe", text: "Reuniões presenciais, online, ligações gravadas e áudios do WhatsApp." },
+  { icon: FileText, title: "Transcrição e ata", text: "Quem falou o quê, resumo executivo e ata formal em português." },
+  { icon: CheckSquare, title: "Plano de ação", text: "Tarefas com responsáveis e prazos, prontas para acompanhar." },
+  { icon: Lock, title: "Privacidade", text: "Seus dados isolados por conta, com consentimento registrado." },
+];
+
+export default function LandingPage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <div className="min-h-dvh bg-profundo text-gelo">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
+        <Logo />
+        <nav aria-label="Acesso" className="flex items-center gap-2">
+          <Button asChild variant="ghost" className="text-gelo hover:bg-white/10">
+            <Link href="/login">Entrar</Link>
+          </Button>
+          <Button asChild variant="accent" className="hidden sm:inline-flex">
+            <Link href="/signup">Criar conta grátis</Link>
+          </Button>
+        </nav>
+      </header>
+
+      <main id="conteudo">
+        <section className="mx-auto flex max-w-6xl flex-col items-center px-5 pt-12 pb-20 text-center sm:px-8 md:pt-20">
+          <Waveform className="mb-10 h-20 w-full max-w-sm text-limao" />
+          <h1 className="max-w-3xl text-4xl leading-[1.08] font-semibold tracking-tight sm:text-6xl">
+            Você conversa. <span className="text-limao">O Grava Eu organiza.</span>
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-6 max-w-xl text-lg text-gelo/75">
+            Transforme reuniões, ligações e áudios em transcrições, atas e planos de ação — no celular ou no computador.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+          <div className="mt-10 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <Button asChild variant="accent" size="lg" className="h-13 px-8 text-base">
+              <Link href="/signup">Começar grátis</Link>
+            </Button>
+            <Button asChild size="lg" variant="outline" className="h-13 border-white/20 bg-transparent px-8 text-base text-gelo hover:bg-white/10">
+              <Link href="/login">Já tenho conta</Link>
+            </Button>
+          </div>
+          <p className="mt-4 text-sm text-gelo/60">120 minutos de transcrição por mês no plano Gratuito.</p>
+        </section>
+
+        <section aria-label="Recursos" className="bg-background text-foreground">
+          <div className="mx-auto grid max-w-6xl gap-4 px-5 py-16 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">
+            {FEATURES.map(({ icon: Icon, title, text }) => (
+              <div key={title} className="rounded-2xl border bg-card p-6 shadow-soft">
+                <span className="mb-4 grid size-11 place-items-center rounded-xl bg-accent text-accent-foreground">
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                <h2 className="font-semibold">{title}</h2>
+                <p className="mt-1.5 text-sm text-muted-foreground">{text}</p>
+              </div>
+            ))}
+          </div>
+        </section>
       </main>
+      <footer className="bg-background py-8 text-center text-sm text-muted-foreground">© Grava Eu</footer>
     </div>
   );
 }
