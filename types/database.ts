@@ -23,7 +23,139 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "action_items": {
+            "api_idempotency": {
+                  Row: {
+                    "created_at": string,"idem_key": string,"key_id": string,"request_hash": string,"response": NonNullable<Json>,"status": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"idem_key": string,"key_id": string,"request_hash": string,"response": NonNullable<Json>,"status": number
+                  }
+                  Update: {
+                    "created_at"?: string,"idem_key"?: string,"key_id"?: string,"request_hash"?: string,"response"?: NonNullable<Json>,"status"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "api_idempotency_key_id_fkey"
+      columns: ["key_id"]
+isOneToOne: false
+      referencedRelation: "api_keys"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"api_keys": {
+                  Row: {
+                    "created_at": string,"expires_at": string | null,"id": string,"key_hash": string,"last_used_at": string | null,"last_used_via": string | null,"name": string,"organization_id": string,"prefix": string,"revoked_at": string | null,"scopes": string[],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expires_at"?: string | null,"id"?: string,"key_hash": string,"last_used_at"?: string | null,"last_used_via"?: string | null,"name": string,"organization_id": string,"prefix": string,"revoked_at"?: string | null,"scopes"?: string[],"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string | null,"id"?: string,"key_hash"?: string,"last_used_at"?: string | null,"last_used_via"?: string | null,"name"?: string,"organization_id"?: string,"prefix"?: string,"revoked_at"?: string | null,"scopes"?: string[],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "api_keys_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"api_rate_limits": {
+                  Row: {
+                    "hits": number,"key_id": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "hits"?: number,"key_id": string,"window_start": string
+                  }
+                  Update: {
+                    "hits"?: number,"key_id"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "api_rate_limits_key_id_fkey"
+      columns: ["key_id"]
+isOneToOne: false
+      referencedRelation: "api_keys"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"folders": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"organization_id": string,"owner_id": string,"parent_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"organization_id": string,"owner_id"?: string,"parent_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"organization_id"?: string,"owner_id"?: string,"parent_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "folders_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "folders_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "folders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"meeting_tags": {
+                  Row: {
+                    "created_at": string,"meeting_id": string,"tag_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"meeting_id": string,"tag_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"meeting_id"?: string,"tag_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meeting_tags_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: false
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meeting_tags_tag_id_fkey"
+      columns: ["tag_id"]
+isOneToOne: false
+      referencedRelation: "tags"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"tags": {
+                  Row: {
+                    "color_index": number,"created_at": string,"id": string,"name": string,"organization_id": string,"owner_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "color_index"?: number,"created_at"?: string,"id"?: string,"name": string,"organization_id": string,"owner_id"?: string
+                  }
+                  Update: {
+                    "color_index"?: number,"created_at"?: string,"id"?: string,"name"?: string,"organization_id"?: string,"owner_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tags_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"action_items": {
                   Row: {
                     "ai_generated": boolean,"assignee_id": string | null,"assignee_name": string | null,"completed_at": string | null,"confirmed_at": string | null,"created_at": string,"created_by": string,"description": string | null,"due_at": string | null,"due_text": string | null,"evidence": NonNullable<Json>,"id": string,"meeting_id": string | null,"notes": string | null,"organization_id": string,"priority": Database["public"]['Enums']["task_priority"],"source_speaker_id": string | null,"start_at": string | null,"status": Database["public"]['Enums']["task_status"],"summary_id": string | null,"title": string,"updated_at": string
                   }
@@ -225,14 +357,14 @@ isOneToOne: false
                   ]
                 },"meetings": {
                   Row: {
-                    "created_at": string,"deleted_at": string | null,"duration_seconds": number | null,"id": string,"is_favorite": boolean,"organization_id": string,"owner_id": string,"source": Database["public"]['Enums']["meeting_source"],"started_at": string | null,"status": Database["public"]['Enums']["meeting_status"],"title": string,"updated_at": string
+                    "archived_at": string | null,"created_at": string,"deleted_at": string | null,"duration_seconds": number | null,"folder_id": string | null,"id": string,"is_favorite": boolean,"organization_id": string,"owner_id": string,"source": Database["public"]['Enums']["meeting_source"],"started_at": string | null,"status": Database["public"]['Enums']["meeting_status"],"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"deleted_at"?: string | null,"duration_seconds"?: number | null,"id"?: string,"is_favorite"?: boolean,"organization_id": string,"owner_id": string,"source"?: Database["public"]['Enums']["meeting_source"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_status"],"title"?: string,"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"duration_seconds"?: number | null,"folder_id"?: string | null,"id"?: string,"is_favorite"?: boolean,"organization_id": string,"owner_id": string,"source"?: Database["public"]['Enums']["meeting_source"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_status"],"title"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"deleted_at"?: string | null,"duration_seconds"?: number | null,"id"?: string,"is_favorite"?: boolean,"organization_id"?: string,"owner_id"?: string,"source"?: Database["public"]['Enums']["meeting_source"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_status"],"title"?: string,"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"duration_seconds"?: number | null,"folder_id"?: string | null,"id"?: string,"is_favorite"?: boolean,"organization_id"?: string,"owner_id"?: string,"source"?: Database["public"]['Enums']["meeting_source"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_status"],"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -731,7 +863,42 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "approve_minutes":
+            "authenticate_api_key":
+{ Args: { "p_hash": string,"p_limit"?: number,"p_via": string }; Returns: Json
+                           },
+"cleanup_api_idempotency":
+{ Args: never; Returns: number
+                           },
+"create_api_key":
+{ Args: { "p_expires_days": number,"p_hash": string,"p_name": string,"p_prefix": string,"p_scopes": string[] }; Returns: string
+                           },
+"import_transcript":
+{ Args: { "p_analyze"?: boolean,"p_payload": Json,"p_started_at": string,"p_template"?: string,"p_title": string }; Returns: Json
+                           },
+"purge_expired_trash":
+{ Args: { "p_days"?: number }; Returns: {
+              "meeting_id": string,
+"paths": string[]
+            }[]
+                           },
+"purge_meetings":
+{ Args: { "p_ids": string[] }; Returns: number
+                           },
+"revoke_api_key":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"search_meetings":
+{ Args: { "p_limit"?: number,"p_query": string }; Returns: {
+              "meeting_id": string,
+"rank": number,
+"snippet": string,
+"start_seconds": number,
+"title": string
+            }[]
+                           },
+"trash_storage_paths":
+{ Args: { "p_ids": string[] }; Returns: string[]
+                           },"approve_minutes":
 { Args: { "p_minutes": string }; Returns: number
                            },
 "claim_processing_job":
@@ -842,7 +1009,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "import_source": "device"|"whatsapp"|"phone_call"|"voice_recorder"|"telegram"|"video_call"|"other","job_kind": "extract_audio"|"transcribe"|"identify_speakers"|"summarize"|"generate_minutes"|"extract_tasks","job_status": "queued"|"running"|"succeeded"|"failed"|"awaiting_quota"|"canceled","meeting_source": "recording"|"upload"|"call_import"|"note","meeting_status": "draft"|"recording"|"uploaded"|"queued"|"awaiting_quota"|"processing"|"ready"|"failed","minutes_status": "draft"|"approved","note_kind": "note"|"bookmark","org_role": "admin"|"manager"|"member"|"guest","recording_kind": "recording"|"import","recording_status": "uploading"|"uploaded"|"processing"|"ready"|"failed","share_permission": "viewer"|"editor","subscription_status": "active"|"trialing"|"past_due"|"canceled","task_priority": "low"|"medium"|"high"|"urgent","task_status": "awaiting_confirmation"|"todo"|"in_progress"|"waiting"|"blocked"|"done"|"canceled","theme_preference": "light"|"dark"|"system"
+            "import_source": "device"|"whatsapp"|"phone_call"|"voice_recorder"|"telegram"|"video_call"|"other","job_kind": "extract_audio"|"transcribe"|"identify_speakers"|"summarize"|"generate_minutes"|"extract_tasks","job_status": "queued"|"running"|"succeeded"|"failed"|"awaiting_quota"|"canceled","meeting_source": "recording"|"upload"|"call_import"|"note"|"transcript","meeting_status": "draft"|"recording"|"uploaded"|"queued"|"awaiting_quota"|"processing"|"ready"|"failed","minutes_status": "draft"|"approved","note_kind": "note"|"bookmark","org_role": "admin"|"manager"|"member"|"guest","recording_kind": "recording"|"import","recording_status": "uploading"|"uploaded"|"processing"|"ready"|"failed","share_permission": "viewer"|"editor","subscription_status": "active"|"trialing"|"past_due"|"canceled","task_priority": "low"|"medium"|"high"|"urgent","task_status": "awaiting_confirmation"|"todo"|"in_progress"|"waiting"|"blocked"|"done"|"canceled","theme_preference": "light"|"dark"|"system"
           }
           CompositeTypes: {
             [_ in never]: never

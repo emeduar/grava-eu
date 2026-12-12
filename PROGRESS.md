@@ -1,6 +1,6 @@
 # PROGRESS — Grava Eu
 
-Atualizado em: 12/12/2026 · Etapa atual: **3 — Transcrição, IA, atas e plano de ação** (concluída localmente com provedores de teste; faltam as chaves OpenAI/Deepgram/AssemblyAI)
+Atualizado em: 12/12/2026 · Etapa atual: **4 — Organização, API REST e MCP** (código pronto e testado no CI; falta publicar e ligar as chaves)
 
 Percentuais medem o que foi implementado **e verificado** em relação ao escopo do MVP (Fase 1).
 
@@ -9,21 +9,35 @@ Percentuais medem o que foi implementado **e verificado** em relação ao escopo
 | Arquitetura | Base + fila de processamento e worker | 45% |
 | Design system | Pronto (claro/escuro, tokens, componentes base) | 60% |
 | Autenticação | E-mail/senha, magic link, recuperação prontos; Google/Microsoft prontos no código, faltam credenciais | 50% |
-| Banco de dados | Núcleo + gravações, notas, fila, Storage privado; RLS testado | 40% |
+| Banco de dados | Núcleo, captura, transcrição, documentos, organização, chaves de API; RLS testado | 70% |
 | Gravação | Gravação real em blocos no aparelho, envio retomável, recuperação, notas, marcações, player | 80% |
-| Importação | Áudio e vídeo em lote, WhatsApp, ligações, duplicidade, retomada, extração de áudio | 70% |
+| Importação | Áudio e vídeo em lote, WhatsApp, ligações, duplicidade, retomada, extração de áudio + transcrições prontas (TXT, SRT, VTT, JSON) | 85% |
 | Transcrição | Pronta (pós-gravação, marcações, busca, edição, sincronia); falta chave e comparação real | 70% |
 | Participantes | Diarização, "Quem está falando?" completo, histórico e desfazer | 80% |
 | Inteligência artificial | Resumos, evidências, validação anti-invenção; falta chave | 65% |
 | Atas | Modelos, editor, aprovação, versões, PDF/DOCX/MD, compartilhamento | 85% |
 | Plano de ação | Tarefas com evidência, confirmação, histórico (lista) | 60% |
 | Ligações | Pendente | 0% |
-| API REST | Pendente | 0% |
-| MCP | Pendente | 0% |
+| API REST | `/api/v1` com chaves por usuário, escopos, limite por minuto, idempotência, OpenAPI e /api/docs | 70% |
+| MCP | `/api/mcp` com 25 ferramentas, mesmas permissões do usuário, auditoria | 60% |
 | Segurança | RLS, Storage privado com URLs temporárias, integridade SHA-256, limites no banco | 35% |
-| Testes | Unidade, banco (RLS + fila), ponta a ponta com microfone falso, worker no CI | 40% |
+| Testes | Unidade, banco (RLS, captura, documentos, organização), ponta a ponta com prints das telas | 60% |
 | GitHub | Repositório privado com main/develop e CI | 80% |
 | Vercel | Bloqueado: conta/projeto não criados | 0% |
+
+## Etapa 4 — o que foi entregue (12/12/2026)
+
+- **Organização das conversas**: pastas com um nível de subpasta, etiquetas coloridas, favoritas, arquivadas e **lixeira** (restaurar ou excluir para sempre; apagada de vez depois de 30 dias pelo worker/Trigger.dev, com os arquivos de áudio).
+- **Busca global** no título e no que foi dito (português, com trecho e minuto), filtros por origem, situação, pasta, etiqueta, participante e período, ordenação e paginação.
+- **Seleção múltipla** com ações em lote: favoritar, arquivar, mover, etiquetar, lixeira, restaurar, excluir e **exportar transcrições em lote** (.zip em TXT, Markdown, JSON, CSV, SRT ou VTT).
+- **Página da conversa**: favoritar, pasta, etiquetas, arquivar, lixeira e baixar a transcrição em 6 formatos.
+- **Importar transcrição pronta** (TXT "Nome: fala", SRT, VTT, JSON do Deepgram/AssemblyAI) com prévia, avisos e opção de gerar resumo/ata/plano sem gastar minutos de transcrição.
+- **API REST `/api/v1`** (docs/API.md) e **MCP `/api/mcp`** (docs/MCP.md) com chaves criadas no Perfil (mostradas uma vez, só o hash guardado), escopos, validade, revogação, limite por minuto, auditoria e as mesmas permissões do usuário (RLS).
+- Camada de dados única (`lib/core`) usada pelo app, pela API e pelo MCP.
+
+Verificação local (Windows, sem Docker): `lint` ok · `typecheck` ok · testes de unidade ok (os 2 de PDF dependem do `pdftotext` do Linux e passam no CI). Banco, ponta a ponta e prints das telas rodam no CI do GitHub (`tests/db/organization.sql`, `tests/e2e/organization.spec.ts`, artefato "prints-das-telas").
+
+Fica para depois: OAuth 2.1 para API/MCP (hoje chaves por usuário), webhooks, pastas compartilhadas com a equipe, busca semântica (Fase 2).
 
 ## Etapa 3 — o que foi entregue e verificado (12/12/2026)
 
@@ -93,6 +107,6 @@ Verificação (12/12/2026, ambiente local com Supabase local): `lint` ok · `typ
 11. Domínio e e-mail remetente: a definir.
 12. Logo e textos da landing: marca provisória em uso, a definir.
 
-## Próxima etapa (4)
+## Próxima etapa
 
-Histórico e organização (pastas, etiquetas, favoritos, busca), API REST básica e MCP básico (spec 16, 18 e 19); importação de transcrições prontas (TXT, SRT, VTT, JSON). Antes: ligar as chaves e rodar a comparação de transcrição.
+Fechar a Fase 1 em produção: publicar (merge na main), aplicar as migrations no Supabase de produção, ligar as chaves (OpenAI, Deepgram/AssemblyAI, Trigger.dev, service role na Vercel) e rodar a comparação real de transcrição. Depois: ligações telefônicas e Fase 2.

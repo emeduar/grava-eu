@@ -7,10 +7,12 @@
  *      npm run worker -- --once  (processa o que houver e sai)
  */
 import { createAdminClient } from "./admin";
+import { runHousekeeping } from "./housekeeping";
 import { claimJob, executeJob } from "./run-job";
 
 const once = process.argv.includes("--once");
 const INTERVAL_MS = Number(process.env.WORKER_POLL_MS ?? 3000);
+const HOUSEKEEPING_MS = 60 * 60 * 1000;
 let stopping = false;
 process.on("SIGINT", () => (stopping = true));
 process.on("SIGTERM", () => (stopping = true));
@@ -18,7 +20,14 @@ process.on("SIGTERM", () => (stopping = true));
 async function main() {
   const admin = createAdminClient();
   console.log(`[worker] iniciado${once ? " (uma passada)" : ""}`);
+  let lastHousekeeping = 0;
   while (!stopping) {
+    if (Date.now() - lastHousekeeping > HOUSEKEEPING_MS) {
+      lastHousekeeping = Date.now();
+      await runHousekeeping(admin)
+        .then((r) => r.purged && console.log(`[worker] lixeira: ${r.purged} conversas apagadas de vez (${r.files} arquivos)`))
+        .catch((e) => console.error("[worker] faxina:", e.message));
+    }
     const job = await claimJob(admin).catch((e) => {
       console.error("[worker]", e.message);
       return null;

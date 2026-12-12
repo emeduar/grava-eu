@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { LogOut } from "lucide-react";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
+import { ApiKeys } from "@/components/profile/api-keys";
 import { ProfileForm } from "@/components/profile/profile-form";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentUser, initials } from "@/lib/auth/session";
+import { getApiKeys } from "@/lib/data/api-keys";
+import { publicEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Perfil" };
@@ -23,6 +26,20 @@ export default function ProfilePage() {
         <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
           <ProfileContent />
         </Suspense>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Chaves de API e assistentes de IA</CardTitle>
+            <CardDescription>
+              Conecte o Grava Eu a outros sistemas ou a um assistente de IA (MCP). Cada chave age com as suas permissões.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Suspense fallback={<Skeleton className="h-24 rounded-xl" />}>
+              <ApiKeysContent />
+            </Suspense>
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>
@@ -98,4 +115,10 @@ async function ProfileContent() {
       </CardContent>
     </Card>
   );
+}
+
+async function ApiKeysContent() {
+  const user = await getCurrentUser();
+  const keys = await getApiKeys(user);
+  return <ApiKeys keys={keys} timeZone={user.timezone} origin={publicEnv.appUrl.replace(/\/$/, "")} />;
 }

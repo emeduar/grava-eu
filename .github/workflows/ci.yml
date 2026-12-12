@@ -51,9 +51,18 @@ jobs:
       - name: Testes de isolamento (RLS)
         run: npm run test:db
       - name: Verificar se os tipos do banco estão atualizados
+        id: tipos
+        continue-on-error: true
         run: |
-          supabase gen types typescript --local > /tmp/database.ts
-          diff -q types/database.ts /tmp/database.ts || (echo "::error::types/database.ts desatualizado. Rode npm run db:types." && exit 1)
+          mkdir -p generated-types
+          supabase gen types typescript --local > generated-types/database.ts
+          diff -q types/database.ts generated-types/database.ts || (echo "::error::types/database.ts desatualizado. Rode npm run db:types." && exit 1)
+      - uses: actions/upload-artifact@v4
+        if: steps.tipos.outcome == 'failure'
+        with:
+          name: database-types
+          path: generated-types/database.ts
+          retention-days: 7
       - name: Build apontando para o Supabase local
         run: |
           eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=')"
@@ -75,8 +84,17 @@ jobs:
           echo "extração ok: $ok · pendentes/falhas: $bad"
           test "$ok" -gt 0 && test "$bad" -eq 0
       - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prints-das-telas
+          path: test-results/prints/
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: playwright-report
           path: test-results/
           retention-days: 7
+      - name: Tipos do banco precisam ser atualizados
+        if: steps.tipos.outcome == 'failure'
+        run: echo "::error::Baixe o artefato database-types e substitua types/database.ts." && exit 1

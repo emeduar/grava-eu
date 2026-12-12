@@ -1,5 +1,6 @@
 import { logger, schedules, task, tasks } from "@trigger.dev/sdk";
 import { createAdminClient } from "../worker/admin";
+import { runHousekeeping } from "../worker/housekeeping";
 import { claimJob, executeJob, supportedKinds } from "../worker/run-job";
 
 /**
@@ -48,5 +49,16 @@ export const sweepQueue = schedules.task({
       })),
     );
     return { dispatched: data.length };
+  },
+});
+
+/** Todo dia às 3h (horário de Brasília): esvazia a lixeira vencida e limpa dados temporários da API. */
+export const housekeeping = schedules.task({
+  id: "housekeeping",
+  cron: { pattern: "0 3 * * *", timezone: "America/Sao_Paulo" },
+  run: async () => {
+    const result = await runHousekeeping(createAdminClient());
+    logger.info("Faxina concluída", result);
+    return result;
   },
 });
