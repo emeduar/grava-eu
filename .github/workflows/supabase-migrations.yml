@@ -38,11 +38,13 @@ jobs:
       - name: Montar endereço do banco
         run: |
           PASS=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"],safe=""))')
+          echo "::add-mask::$PASS"
           for host in aws-0-sa-east-1.pooler.supabase.com aws-1-sa-east-1.pooler.supabase.com; do
             URL="postgresql://postgres.${PROJECT_REF}:${PASS}@${host}:5432/postgres"
-            if psql "$URL" -c "select 1" >/dev/null 2>&1; then
+            if psql "$URL" -c "select 1" >/dev/null 2>/tmp/psql.err; then
               echo "::add-mask::$URL"; echo "DB_URL=$URL" >> "$GITHUB_ENV"; echo "Conectado via $host"; exit 0
             fi
+            echo "Falhou em $host: $(head -c 300 /tmp/psql.err)"
           done
           echo "::error::Não consegui conectar ao banco. Confira a senha (SUPABASE_DB_PASSWORD) e se o projeto está ativo."; exit 1
       - name: Mostrar o que será aplicado
