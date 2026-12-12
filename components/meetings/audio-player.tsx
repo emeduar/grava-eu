@@ -21,7 +21,13 @@ function resample(values: number[], count: number): number[] {
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3] as const;
 
 export type PlayerMarker = { id: string; offsetSeconds: number; label: string; kind: "note" | "bookmark" };
-export type AudioPlayerHandle = { seek: (seconds: number, play?: boolean) => void; currentTime: () => number };
+export type AudioPlayerHandle = {
+  seek: (seconds: number, play?: boolean) => void;
+  currentTime: () => number;
+  /** Toca só um trecho (ex.: "Ouvir trecho da voz" — spec 9) e pausa no fim. */
+  playRange: (start: number, end: number) => void;
+  pause: () => void;
+};
 
 /**
  * Player (spec 15): play/pausa, ±10 s, volume, velocidade, forma de onda,
@@ -36,8 +42,10 @@ export const AudioPlayer = forwardRef<
     durationHint?: number | null;
     markers?: PlayerMarker[];
     downloadUrl?: string | null;
+    /** Avisa o tempo atual (sincronizar a transcrição — spec 7). */
+    onTime?: (seconds: number) => void;
   }
->(function AudioPlayer({ src, peaks, durationHint, markers = [], downloadUrl }, ref) {
+>(function AudioPlayer({ src, peaks, durationHint, markers = [], downloadUrl, onTime }, ref) {
   const audioRef = useRef<HTMLAudioElement>(null);
   // O link temporário muda a cada atualização da página; o player fica com o primeiro
   // para não reiniciar o áudio (o componente é recriado quando o arquivo muda de fato).
@@ -58,7 +66,27 @@ export const AudioPlayer = forwardRef<
     if (play) a.play().catch(() => {});
   }, []);
 
-  useImperativeHandle(ref, () => ({ seek, currentTime: () => audioRef.current?.currentTime ?? 0 }), [seek]);
+  const stopAt = useRef<number | null>(null);
+  const playRange = useCallback(
+    (start: number, end: number) => {
+      stopAt.current = end;
+      seek(start, true);
+    },
+    [seek],
+  );
+  useImperativeHandle(
+    ref,
+    () => ({
+      seek: (s: number, p?: boolean) => {
+        stopAt.current = null;
+        seek(s, p);
+      },
+      currentTime: () => audioRef.current?.currentTime ?? 0,
+      playRange,
+      pause: () => audioRef.current?.pause(),
+    }),
+    [seek, playRange],
+  );
 
   useEffect(() => {
     const a = audioRef.current;
@@ -92,7 +120,15 @@ export const AudioPlayer = forwardRef<
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
-        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+        onTimeUpdate={(e) => {
+          const a = e.currentTarget;
+          setTime(a.currentTime);
+          onTime?.(a.currentTime);
+          if (stopAt.current !== null && a.currentTime >= stopAt.current) {
+            stopAt.current = null;
+            a.pause();
+          }
+        }}
         onLoadedMetadata={(e) => {
           const d = e.currentTarget.duration;
           if (Number.isFinite(d) && d > 0) setDuration(d);

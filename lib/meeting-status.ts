@@ -17,14 +17,20 @@ export const JOB_LABEL: Record<string, string> = {
   extract_audio: "Preparar o áudio",
   transcribe: "Transcrever",
   identify_speakers: "Identificar participantes",
-  summarize: "Gerar resumo",
+  summarize: "Gerar resumo, ata e plano de ação",
   generate_minutes: "Gerar ata",
   extract_tasks: "Gerar plano de ação",
 };
 
-export function jobStatusText(kind: string, status: string): string {
-  if (kind === "transcribe" && status === "queued")
-    return "Aguardando — a transcrição chega na próxima etapa do Grava Eu";
+/** Serviços externos configurados (chaves presentes). */
+export type ServicesReady = { transcription: boolean; ai: boolean };
+
+export function jobStatusText(kind: string, status: string, services?: ServicesReady): string {
+  if (status === "queued" && services) {
+    if (kind === "transcribe" && !services.transcription)
+      return "Aguardando — o serviço de transcrição ainda não foi ligado (falta a chave)";
+    if (kind === "summarize" && !services.ai) return "Aguardando — a IA ainda não foi ligada (falta a chave)";
+  }
   switch (status) {
     case "queued":
       return "Na fila";
@@ -43,6 +49,13 @@ export function jobStatusText(kind: string, status: string): string {
   }
 }
 
-export function isProcessingActive(jobs: { kind: string; status: string }[]): boolean {
-  return jobs.some((j) => j.kind === "extract_audio" && (j.status === "queued" || j.status === "running"));
+export function isProcessingActive(jobs: { kind: string; status: string }[], services?: ServicesReady): boolean {
+  return jobs.some((j) => {
+    if (j.status === "running") return true;
+    if (j.status !== "queued") return false;
+    if (j.kind === "extract_audio") return true;
+    if (j.kind === "transcribe") return services?.transcription ?? false;
+    if (j.kind === "summarize") return services?.ai ?? false;
+    return false;
+  });
 }

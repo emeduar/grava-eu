@@ -9,6 +9,9 @@ import { SectionBoundary } from "@/components/ui/section-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getMeetingDetail, type MeetingDetail } from "@/lib/data/meetings";
+import { getMeetingDocuments } from "@/lib/data/documents";
+import { aiConfigStatus } from "@/lib/ai/provider";
+import { transcriptionConfigStatus } from "@/lib/transcription";
 import { formatBytes, SOURCE_LABELS, type ImportSource } from "@/lib/media/formats";
 import { MEETING_STATUS } from "@/lib/meeting-status";
 import { formatClock } from "@/lib/audio/recorder";
@@ -45,10 +48,12 @@ async function MeetingContent({ params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
   const meeting = await getMeetingDetail(user, id);
   if (!meeting) notFound();
+  const docs = await getMeetingDocuments(user, id, meeting.isOwner);
+  const services = { transcription: transcriptionConfigStatus().ready, ai: aiConfigStatus(process.env).configured };
   return (
     <div className="space-y-6">
       <Header meeting={meeting} timeZone={user.timezone} />
-      <MeetingWorkspace meeting={meeting} />
+      <MeetingWorkspace meeting={meeting} docs={docs} services={services} timeZone={user.timezone} />
       <Details meeting={meeting} timeZone={user.timezone} />
     </div>
   );

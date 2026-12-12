@@ -1,6 +1,6 @@
 # PROGRESS — Grava Eu
 
-Atualizado em: 12/12/2026 · Etapa atual: **2 — Captura e importação** (concluída localmente; aguardando Supabase/Vercel/Trigger.dev reais)
+Atualizado em: 12/12/2026 · Etapa atual: **3 — Transcrição, IA, atas e plano de ação** (concluída localmente com provedores de teste; faltam as chaves OpenAI/Deepgram/AssemblyAI)
 
 Percentuais medem o que foi implementado **e verificado** em relação ao escopo do MVP (Fase 1).
 
@@ -12,11 +12,11 @@ Percentuais medem o que foi implementado **e verificado** em relação ao escopo
 | Banco de dados | Núcleo + gravações, notas, fila, Storage privado; RLS testado | 40% |
 | Gravação | Gravação real em blocos no aparelho, envio retomável, recuperação, notas, marcações, player | 80% |
 | Importação | Áudio e vídeo em lote, WhatsApp, ligações, duplicidade, retomada, extração de áudio | 70% |
-| Transcrição | Pendente | 0% |
-| Participantes | Pendente | 0% |
-| Inteligência artificial | Pendente | 0% |
-| Atas | Pendente | 0% |
-| Plano de ação | Tabela e listagem básica | 5% |
+| Transcrição | Pronta (pós-gravação, marcações, busca, edição, sincronia); falta chave e comparação real | 70% |
+| Participantes | Diarização, "Quem está falando?" completo, histórico e desfazer | 80% |
+| Inteligência artificial | Resumos, evidências, validação anti-invenção; falta chave | 65% |
+| Atas | Modelos, editor, aprovação, versões, PDF/DOCX/MD, compartilhamento | 85% |
+| Plano de ação | Tarefas com evidência, confirmação, histórico (lista) | 60% |
 | Ligações | Pendente | 0% |
 | API REST | Pendente | 0% |
 | MCP | Pendente | 0% |
@@ -24,6 +24,22 @@ Percentuais medem o que foi implementado **e verificado** em relação ao escopo
 | Testes | Unidade, banco (RLS + fila), ponta a ponta com microfone falso, worker no CI | 40% |
 | GitHub | Repositório privado com main/develop e CI | 80% |
 | Vercel | Bloqueado: conta/projeto não criados | 0% |
+
+## Etapa 3 — o que foi entregue e verificado (12/12/2026)
+
+- **Transcrição** com camada de abstração (Deepgram nova-3 e AssemblyAI), marcações `[Trecho inaudível]`/sobreposição/revisão, script de comparação pt-BR (`scripts/compare-transcription.ts`, `docs/TRANSCRIPTION.md`).
+- **Vozes e participantes**: separação automática com cores, tempo de fala, intervenções e %; **"Quem está falando?"** com ouvir trecho, nome novo ou existente, empresa, cargo, e-mail; aplicar em todas as falas, só nesta fala ou daqui em diante; alterar quem falou, separar, dividir uma fala, unificar duplicados, corrigir texto, histórico com antes/depois e desfazer. Correções atualizam rascunho da ata e tarefas não confirmadas; ata aprovada fica preservada e marcada "para revisar".
+- **IA** (OpenAI, resposta estruturada validada): os 22 itens da spec 11, evidências clicáveis (ouvir trecho / abrir na transcrição), "Não definido" para o que não foi dito, decisões × sugestões, contradições e informações incompletas, datas relativas pelo dia da reunião (`docs/AI.md`).
+- **Ata**: 10 modelos, rascunho → aprovação, editor com tabela e assinatura, versões, comparação e restauração, cabeçalho/rodapé, exportação **PDF, DOCX e Markdown** (marca d'água RASCUNHO/TESTE).
+- **Plano de ação**: tarefas com evidência, prazo dito e data calculada, "aguardando confirmação" → confirmar/descartar, editar, concluir, histórico; tela Tarefas com os status novos.
+- **Compartilhamento**: por e-mail (pode ver / pode editar) e link só leitura com validade, com página pública `/s/[token]` e download.
+- **Fila**: `extract_audio` → `transcribe` → `summarize`; sem chave a etapa espera na fila.
+
+Verificação (Supabase local): `lint` ok · `typecheck` ok · 208 testes de unidade ok · testes de banco ok (inclui `tests/db/documents.sql`: isolamento, leitor/editor, revogação, desfazer, aprovação, link público) · 16 testes ponta a ponta ok (celular e desktop; inclui o fluxo completo da etapa 3 com provedores de TESTE) · `build` ok. Telas em `/mnt/project-files/grava-eu-telas/etapa-3/`.
+
+**Importante:** sem as chaves, tudo foi verificado com provedores de TESTE (marcados como teste na tela e nos documentos). A qualidade real em português só será medida com as chaves e a comparação Deepgram × AssemblyAI.
+
+Fica para depois (fora do critério 28.4/28.5 ou dependente de chaves): comparação real dos provedores e escolha do principal; logotipo próprio na ata (hoje usa a marca Grava Eu); importação de transcrições prontas e documentos; tradução; memória de voz (Fase 2).
 
 ## Etapa 2 — o que foi entregue e verificado
 
@@ -77,6 +93,6 @@ Verificação (12/12/2026, ambiente local com Supabase local): `lint` ok · `typ
 11. Domínio e e-mail remetente: a definir.
 12. Logo e textos da landing: marca provisória em uso, a definir.
 
-## Próxima etapa (3)
+## Próxima etapa (4)
 
-Transcrição (avaliação Deepgram × AssemblyAI em português), diarização, identificação manual de participantes, importação de transcrições prontas (TXT, SRT, VTT, JSON) e documentos.
+Histórico e organização (pastas, etiquetas, favoritos, busca), API REST básica e MCP básico (spec 16, 18 e 19); importação de transcrições prontas (TXT, SRT, VTT, JSON). Antes: ligar as chaves e rodar a comparação de transcrição.

@@ -8,6 +8,7 @@ import { SectionBoundary } from "@/components/ui/section-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getOpenTasks } from "@/lib/data/tasks";
+import { TASK_STATUS } from "@/lib/task-status";
 
 export const metadata: Metadata = { title: "Tarefas" };
 
@@ -56,6 +57,9 @@ async function TasksContent() {
                   </Badge>
                 ) : null}
                 <Badge variant="outline">{PRIORITY[t.priority as keyof typeof PRIORITY] ?? t.priority}</Badge>
+                {t.status !== "todo" ? (
+                  <Badge variant={TASK_STATUS[t.status]?.tone ?? "outline"}>{TASK_STATUS[t.status]?.label ?? t.status}</Badge>
+                ) : null}
               </div>
             </div>
           </li>

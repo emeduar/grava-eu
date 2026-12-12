@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "action_items": {
                   Row: {
-                    "assignee_id": string | null,"assignee_name": string | null,"completed_at": string | null,"created_at": string,"created_by": string,"description": string | null,"due_at": string | null,"id": string,"meeting_id": string | null,"organization_id": string,"priority": Database["public"]['Enums']["task_priority"],"status": Database["public"]['Enums']["task_status"],"title": string,"updated_at": string
+                    "ai_generated": boolean,"assignee_id": string | null,"assignee_name": string | null,"completed_at": string | null,"confirmed_at": string | null,"created_at": string,"created_by": string,"description": string | null,"due_at": string | null,"due_text": string | null,"evidence": NonNullable<Json>,"id": string,"meeting_id": string | null,"notes": string | null,"organization_id": string,"priority": Database["public"]['Enums']["task_priority"],"source_speaker_id": string | null,"start_at": string | null,"status": Database["public"]['Enums']["task_status"],"summary_id": string | null,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee_id"?: string | null,"assignee_name"?: string | null,"completed_at"?: string | null,"created_at"?: string,"created_by": string,"description"?: string | null,"due_at"?: string | null,"id"?: string,"meeting_id"?: string | null,"organization_id": string,"priority"?: Database["public"]['Enums']["task_priority"],"status"?: Database["public"]['Enums']["task_status"],"title": string,"updated_at"?: string
+                    "ai_generated"?: boolean,"assignee_id"?: string | null,"assignee_name"?: string | null,"completed_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"created_by": string,"description"?: string | null,"due_at"?: string | null,"due_text"?: string | null,"evidence"?: NonNullable<Json>,"id"?: string,"meeting_id"?: string | null,"notes"?: string | null,"organization_id": string,"priority"?: Database["public"]['Enums']["task_priority"],"source_speaker_id"?: string | null,"start_at"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"summary_id"?: string | null,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "assignee_id"?: string | null,"assignee_name"?: string | null,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"due_at"?: string | null,"id"?: string,"meeting_id"?: string | null,"organization_id"?: string,"priority"?: Database["public"]['Enums']["task_priority"],"status"?: Database["public"]['Enums']["task_status"],"title"?: string,"updated_at"?: string
+                    "ai_generated"?: boolean,"assignee_id"?: string | null,"assignee_name"?: string | null,"completed_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"due_at"?: string | null,"due_text"?: string | null,"evidence"?: NonNullable<Json>,"id"?: string,"meeting_id"?: string | null,"notes"?: string | null,"organization_id"?: string,"priority"?: Database["public"]['Enums']["task_priority"],"source_speaker_id"?: string | null,"start_at"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"summary_id"?: string | null,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -46,6 +46,18 @@ isOneToOne: false
       columns: ["organization_id"]
 isOneToOne: false
       referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "action_items_source_speaker_id_fkey"
+      columns: ["source_speaker_id"]
+isOneToOne: false
+      referencedRelation: "meeting_speakers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "action_items_summary_id_fkey"
+      columns: ["summary_id"]
+isOneToOne: false
+      referencedRelation: "summaries"
       referencedColumns: ["id"]
     }
                   ]
@@ -82,6 +94,134 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"document_versions": {
+                  Row: {
+                    "content_md": string,"created_at": string,"created_by": string | null,"id": string,"meeting_id": string,"minutes_id": string,"note": string | null,"organization_id": string,"source": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content_md": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"meeting_id": string,"minutes_id": string,"note"?: string | null,"organization_id": string,"source": string,"version": number
+                  }
+                  Update: {
+                    "content_md"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"meeting_id"?: string,"minutes_id"?: string,"note"?: string | null,"organization_id"?: string,"source"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "document_versions_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: false
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "document_versions_minutes_id_fkey"
+      columns: ["minutes_id"]
+isOneToOne: false
+      referencedRelation: "meeting_minutes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "document_versions_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"meeting_minutes": {
+                  Row: {
+                    "approved_at": string | null,"approved_by": string | null,"approved_version": number | null,"created_at": string,"current_version": number,"footer_text": string | null,"header_text": string | null,"id": string,"is_test": boolean,"meeting_id": string,"needs_review": boolean,"number": string,"organization_id": string,"status": Database["public"]['Enums']["minutes_status"],"template": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"approved_version"?: number | null,"created_at"?: string,"current_version"?: number,"footer_text"?: string | null,"header_text"?: string | null,"id"?: string,"is_test"?: boolean,"meeting_id": string,"needs_review"?: boolean,"number": string,"organization_id": string,"status"?: Database["public"]['Enums']["minutes_status"],"template"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"approved_version"?: number | null,"created_at"?: string,"current_version"?: number,"footer_text"?: string | null,"header_text"?: string | null,"id"?: string,"is_test"?: boolean,"meeting_id"?: string,"needs_review"?: boolean,"number"?: string,"organization_id"?: string,"status"?: Database["public"]['Enums']["minutes_status"],"template"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meeting_minutes_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: true
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meeting_minutes_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"meeting_shares": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"email": string,"id": string,"meeting_id": string,"organization_id": string,"permission": Database["public"]['Enums']["share_permission"],"revoked_at": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"email": string,"id"?: string,"meeting_id": string,"organization_id": string,"permission"?: Database["public"]['Enums']["share_permission"],"revoked_at"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"email"?: string,"id"?: string,"meeting_id"?: string,"organization_id"?: string,"permission"?: Database["public"]['Enums']["share_permission"],"revoked_at"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meeting_shares_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: false
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meeting_shares_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"meeting_speakers": {
+                  Row: {
+                    "color_index": number,"created_at": string,"id": string,"label": string,"meeting_id": string,"merged_into": string | null,"organization_id": string,"participant_id": string | null,"provider_label": string | null,"transcript_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "color_index"?: number,"created_at"?: string,"id"?: string,"label": string,"meeting_id": string,"merged_into"?: string | null,"organization_id": string,"participant_id"?: string | null,"provider_label"?: string | null,"transcript_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "color_index"?: number,"created_at"?: string,"id"?: string,"label"?: string,"meeting_id"?: string,"merged_into"?: string | null,"organization_id"?: string,"participant_id"?: string | null,"provider_label"?: string | null,"transcript_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meeting_speakers_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: false
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meeting_speakers_merged_into_fkey"
+      columns: ["merged_into"]
+isOneToOne: false
+      referencedRelation: "meeting_speakers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meeting_speakers_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meeting_speakers_participant_id_fkey"
+      columns: ["participant_id"]
+isOneToOne: false
+      referencedRelation: "participants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meeting_speakers_transcript_id_fkey"
+      columns: ["transcript_id"]
+isOneToOne: false
+      referencedRelation: "transcripts"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"meetings": {
                   Row: {
@@ -166,6 +306,26 @@ isOneToOne: false
       columns: ["plan_id"]
 isOneToOne: false
       referencedRelation: "plans"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"participants": {
+                  Row: {
+                    "company": string | null,"created_at": string,"email": string | null,"id": string,"name": string,"organization_id": string,"owner_id": string,"role_title": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"name": string,"organization_id": string,"owner_id": string,"role_title"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "company"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"name"?: string,"organization_id"?: string,"owner_id"?: string,"role_title"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "participants_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
       referencedColumns: ["id"]
     }
                   ]
@@ -319,6 +479,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"share_links": {
+                  Row: {
+                    "access_count": number,"created_at": string,"created_by": string | null,"expires_at": string,"id": string,"include_transcript": boolean,"last_accessed_at": string | null,"meeting_id": string,"organization_id": string,"revoked_at": string | null,"token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "access_count"?: number,"created_at"?: string,"created_by"?: string | null,"expires_at": string,"id"?: string,"include_transcript"?: boolean,"last_accessed_at"?: string | null,"meeting_id": string,"organization_id": string,"revoked_at"?: string | null,"token": string
+                  }
+                  Update: {
+                    "access_count"?: number,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"id"?: string,"include_transcript"?: boolean,"last_accessed_at"?: string | null,"meeting_id"?: string,"organization_id"?: string,"revoked_at"?: string | null,"token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "share_links_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: false
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "share_links_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"speaker_changes": {
+                  Row: {
+                    "action": string,"created_at": string,"description": string,"id": number,"meeting_id": string,"new_value": string | null,"old_value": string | null,"organization_id": string,"undo": NonNullable<Json>,"undone_at": string | null,"undone_by": string | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"created_at"?: string,"description": string,"id"?: never,"meeting_id": string,"new_value"?: string | null,"old_value"?: string | null,"organization_id": string,"undo"?: NonNullable<Json>,"undone_at"?: string | null,"undone_by"?: string | null,"user_id"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"created_at"?: string,"description"?: string,"id"?: never,"meeting_id"?: string,"new_value"?: string | null,"old_value"?: string | null,"organization_id"?: string,"undo"?: NonNullable<Json>,"undone_at"?: string | null,"undone_by"?: string | null,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "speaker_changes_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: false
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "speaker_changes_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"subscriptions": {
                   Row: {
                     "created_at": string,"current_period_end": string,"current_period_start": string,"id": string,"organization_id": string,"plan_id": string,"status": Database["public"]['Enums']["subscription_status"],"updated_at": string
@@ -342,6 +554,140 @@ isOneToOne: true
       columns: ["plan_id"]
 isOneToOne: false
       referencedRelation: "plans"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"summaries": {
+                  Row: {
+                    "content": NonNullable<Json>,"created_at": string,"id": string,"is_test": boolean,"meeting_id": string,"model": string,"needs_review": boolean,"organization_id": string,"provider": string,"template": string,"transcript_id": string | null,"usage": Json | null,"version": number,"warnings": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content": NonNullable<Json>,"created_at"?: string,"id"?: string,"is_test"?: boolean,"meeting_id": string,"model": string,"needs_review"?: boolean,"organization_id": string,"provider": string,"template"?: string,"transcript_id"?: string | null,"usage"?: Json | null,"version": number,"warnings"?: NonNullable<Json>
+                  }
+                  Update: {
+                    "content"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"is_test"?: boolean,"meeting_id"?: string,"model"?: string,"needs_review"?: boolean,"organization_id"?: string,"provider"?: string,"template"?: string,"transcript_id"?: string | null,"usage"?: Json | null,"version"?: number,"warnings"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "summaries_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: false
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "summaries_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "summaries_transcript_id_fkey"
+      columns: ["transcript_id"]
+isOneToOne: false
+      referencedRelation: "transcripts"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"task_history": {
+                  Row: {
+                    "action_item_id": string,"created_at": string,"field": string,"id": number,"new_value": string | null,"old_value": string | null,"organization_id": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action_item_id": string,"created_at"?: string,"field": string,"id"?: never,"new_value"?: string | null,"old_value"?: string | null,"organization_id": string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "action_item_id"?: string,"created_at"?: string,"field"?: string,"id"?: never,"new_value"?: string | null,"old_value"?: string | null,"organization_id"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "task_history_action_item_id_fkey"
+      columns: ["action_item_id"]
+isOneToOne: false
+      referencedRelation: "action_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "task_history_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"transcript_segments": {
+                  Row: {
+                    "confidence": number | null,"created_at": string,"edited_at": string | null,"edited_by": string | null,"end_seconds": number,"flags": (string)[],"id": string,"meeting_id": string,"organization_id": string,"original_speaker_id": string | null,"speaker_id": string | null,"start_seconds": number,"text": string,"transcript_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "confidence"?: number | null,"created_at"?: string,"edited_at"?: string | null,"edited_by"?: string | null,"end_seconds": number,"flags"?: (string)[],"id"?: string,"meeting_id": string,"organization_id": string,"original_speaker_id"?: string | null,"speaker_id"?: string | null,"start_seconds": number,"text": string,"transcript_id": string
+                  }
+                  Update: {
+                    "confidence"?: number | null,"created_at"?: string,"edited_at"?: string | null,"edited_by"?: string | null,"end_seconds"?: number,"flags"?: (string)[],"id"?: string,"meeting_id"?: string,"organization_id"?: string,"original_speaker_id"?: string | null,"speaker_id"?: string | null,"start_seconds"?: number,"text"?: string,"transcript_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "transcript_segments_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: false
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transcript_segments_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transcript_segments_original_speaker_id_fkey"
+      columns: ["original_speaker_id"]
+isOneToOne: false
+      referencedRelation: "meeting_speakers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transcript_segments_speaker_id_fkey"
+      columns: ["speaker_id"]
+isOneToOne: false
+      referencedRelation: "meeting_speakers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transcript_segments_transcript_id_fkey"
+      columns: ["transcript_id"]
+isOneToOne: false
+      referencedRelation: "transcripts"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"transcripts": {
+                  Row: {
+                    "confidence": number | null,"created_at": string,"duration_seconds": number | null,"id": string,"is_current": boolean,"is_test": boolean,"language": string | null,"meeting_id": string,"model": string,"organization_id": string,"provider": string,"recording_id": string | null,"request_id": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "confidence"?: number | null,"created_at"?: string,"duration_seconds"?: number | null,"id"?: string,"is_current"?: boolean,"is_test"?: boolean,"language"?: string | null,"meeting_id": string,"model": string,"organization_id": string,"provider": string,"recording_id"?: string | null,"request_id"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "confidence"?: number | null,"created_at"?: string,"duration_seconds"?: number | null,"id"?: string,"is_current"?: boolean,"is_test"?: boolean,"language"?: string | null,"meeting_id"?: string,"model"?: string,"organization_id"?: string,"provider"?: string,"recording_id"?: string | null,"request_id"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "transcripts_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: false
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transcripts_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transcripts_recording_id_fkey"
+      columns: ["recording_id"]
+isOneToOne: false
+      referencedRelation: "recordings"
       referencedColumns: ["id"]
     }
                   ]
@@ -385,7 +731,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "claim_processing_job":
+            "approve_minutes":
+{ Args: { "p_minutes": string }; Returns: number
+                           },
+"claim_processing_job":
 { Args: { "p_job_id"?: string,"p_kinds": (Database["public"]['Enums']["job_kind"])[] }; Returns: {
               "attempts": number,
 "created_at": string,
@@ -416,24 +765,84 @@ isOneToOne: false
 "complete_upload":
 { Args: { "p_recording_id": string }; Returns: Json
                            },
+"create_action_item":
+{ Args: { "p_assignee"?: string,"p_due_at"?: string,"p_meeting": string,"p_title": string }; Returns: string
+                           },
+"create_share_link":
+{ Args: { "p_days"?: number,"p_include_transcript"?: boolean,"p_meeting": string }; Returns: string
+                           },
+"delete_action_item":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"edit_segment_text":
+{ Args: { "p_segment": string,"p_text": string }; Returns: undefined
+                           },
 "fail_processing_job":
 { Args: { "p_error_code": string,"p_job_id": string,"p_message"?: string,"p_retryable"?: boolean }; Returns: Database["public"]['Enums']["job_status"]
                            },
 "finish_processing_job":
 { Args: { "p_job_id": string,"p_result"?: Json }; Returns: undefined
                            },
+"get_shared_meeting":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"identify_speaker":
+{ Args: { "p_meeting": string,"p_new"?: Json,"p_participant"?: string,"p_scope": string,"p_segment"?: string,"p_speaker": string }; Returns: Json
+                           },
 "log_event":
 { Args: { "p_action": string,"p_entity_id"?: string,"p_entity_type"?: string,"p_metadata"?: Json,"p_organization_id"?: string }; Returns: undefined
+                           },
+"merge_speakers":
+{ Args: { "p_meeting": string,"p_source": string,"p_target": string }; Returns: Json
+                           },
+"reassign_segment":
+{ Args: { "p_segment": string,"p_to_speaker"?: string }; Returns: Json
                            },
 "register_upload":
 { Args: { "p_allow_duplicate"?: boolean,"p_client_ref"?: string,"p_device_label"?: string,"p_duration_seconds"?: number,"p_filename": string,"p_kind": Database["public"]['Enums']["recording_kind"],"p_mime_type": string,"p_recorded_at"?: string,"p_sha256"?: string,"p_size_bytes": number,"p_source"?: Database["public"]['Enums']["import_source"],"p_title": string }; Returns: Json
                            },
+"request_analysis":
+{ Args: { "p_meeting": string,"p_template"?: string }; Returns: string
+                           },
+"restore_minutes_version":
+{ Args: { "p_minutes": string,"p_version": number }; Returns: number
+                           },
 "retry_processing_job":
 { Args: { "p_job_id": string }; Returns: string
+                           },
+"revoke_share":
+{ Args: { "p_share": string }; Returns: undefined
+                           },
+"revoke_share_link":
+{ Args: { "p_link": string }; Returns: undefined
+                           },
+"save_analysis":
+{ Args: { "p_job_id": string,"p_payload": Json }; Returns: Json
+                           },
+"save_minutes_version":
+{ Args: { "p_content": string,"p_minutes": string,"p_note"?: string }; Returns: number
+                           },
+"save_transcript":
+{ Args: { "p_job_id": string,"p_payload": Json }; Returns: Json
+                           },
+"share_meeting":
+{ Args: { "p_email": string,"p_meeting": string,"p_permission": Database["public"]['Enums']["share_permission"] }; Returns: string
+                           },
+"split_segment":
+{ Args: { "p_char_index": number,"p_second_speaker"?: string,"p_segment": string }; Returns: Json
+                           },
+"undo_speaker_change":
+{ Args: { "p_change": number }; Returns: Json
+                           },
+"update_action_item":
+{ Args: { "p_fields": Json,"p_id": string }; Returns: undefined
+                           },
+"update_minutes_settings":
+{ Args: { "p_footer": string,"p_header": string,"p_minutes": string }; Returns: undefined
                            }
           }
           Enums: {
-            "import_source": "device"|"whatsapp"|"phone_call"|"voice_recorder"|"telegram"|"video_call"|"other","job_kind": "extract_audio"|"transcribe"|"identify_speakers"|"summarize"|"generate_minutes"|"extract_tasks","job_status": "queued"|"running"|"succeeded"|"failed"|"awaiting_quota"|"canceled","meeting_source": "recording"|"upload"|"call_import"|"note","meeting_status": "draft"|"recording"|"uploaded"|"queued"|"awaiting_quota"|"processing"|"ready"|"failed","note_kind": "note"|"bookmark","org_role": "admin"|"manager"|"member"|"guest","recording_kind": "recording"|"import","recording_status": "uploading"|"uploaded"|"processing"|"ready"|"failed","subscription_status": "active"|"trialing"|"past_due"|"canceled","task_priority": "low"|"medium"|"high"|"urgent","task_status": "todo"|"in_progress"|"waiting"|"done"|"canceled","theme_preference": "light"|"dark"|"system"
+            "import_source": "device"|"whatsapp"|"phone_call"|"voice_recorder"|"telegram"|"video_call"|"other","job_kind": "extract_audio"|"transcribe"|"identify_speakers"|"summarize"|"generate_minutes"|"extract_tasks","job_status": "queued"|"running"|"succeeded"|"failed"|"awaiting_quota"|"canceled","meeting_source": "recording"|"upload"|"call_import"|"note","meeting_status": "draft"|"recording"|"uploaded"|"queued"|"awaiting_quota"|"processing"|"ready"|"failed","minutes_status": "draft"|"approved","note_kind": "note"|"bookmark","org_role": "admin"|"manager"|"member"|"guest","recording_kind": "recording"|"import","recording_status": "uploading"|"uploaded"|"processing"|"ready"|"failed","share_permission": "viewer"|"editor","subscription_status": "active"|"trialing"|"past_due"|"canceled","task_priority": "low"|"medium"|"high"|"urgent","task_status": "awaiting_confirmation"|"todo"|"in_progress"|"waiting"|"blocked"|"done"|"canceled","theme_preference": "light"|"dark"|"system"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -553,7 +962,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "import_source": ["device", "whatsapp", "phone_call", "voice_recorder", "telegram", "video_call", "other"],"job_kind": ["extract_audio", "transcribe", "identify_speakers", "summarize", "generate_minutes", "extract_tasks"],"job_status": ["queued", "running", "succeeded", "failed", "awaiting_quota", "canceled"],"meeting_source": ["recording", "upload", "call_import", "note"],"meeting_status": ["draft", "recording", "uploaded", "queued", "awaiting_quota", "processing", "ready", "failed"],"note_kind": ["note", "bookmark"],"org_role": ["admin", "manager", "member", "guest"],"recording_kind": ["recording", "import"],"recording_status": ["uploading", "uploaded", "processing", "ready", "failed"],"subscription_status": ["active", "trialing", "past_due", "canceled"],"task_priority": ["low", "medium", "high", "urgent"],"task_status": ["todo", "in_progress", "waiting", "done", "canceled"],"theme_preference": ["light", "dark", "system"]
+            "import_source": ["device", "whatsapp", "phone_call", "voice_recorder", "telegram", "video_call", "other"],"job_kind": ["extract_audio", "transcribe", "identify_speakers", "summarize", "generate_minutes", "extract_tasks"],"job_status": ["queued", "running", "succeeded", "failed", "awaiting_quota", "canceled"],"meeting_source": ["recording", "upload", "call_import", "note"],"meeting_status": ["draft", "recording", "uploaded", "queued", "awaiting_quota", "processing", "ready", "failed"],"minutes_status": ["draft", "approved"],"note_kind": ["note", "bookmark"],"org_role": ["admin", "manager", "member", "guest"],"recording_kind": ["recording", "import"],"recording_status": ["uploading", "uploaded", "processing", "ready", "failed"],"share_permission": ["viewer", "editor"],"subscription_status": ["active", "trialing", "past_due", "canceled"],"task_priority": ["low", "medium", "high", "urgent"],"task_status": ["awaiting_confirmation", "todo", "in_progress", "waiting", "blocked", "done", "canceled"],"theme_preference": ["light", "dark", "system"]
           }
         }
 } as const

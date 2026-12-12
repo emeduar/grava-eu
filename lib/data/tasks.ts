@@ -9,7 +9,7 @@ export async function getOpenTasks(user: CurrentUser): Promise<TaskRow[]> {
   const { data, error } = await supabase
     .from("action_items")
     .select("id, title, status, priority, due_at, assignee_name")
-    .in("status", ["todo", "in_progress", "waiting"])
+    .in("status", ["awaiting_confirmation", "todo", "in_progress", "waiting", "blocked"])
     .or(`created_by.eq.${user.id},assignee_id.eq.${user.id}`)
     .order("due_at", { ascending: true, nullsFirst: false })
     .limit(100);

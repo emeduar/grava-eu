@@ -56,14 +56,16 @@ jobs:
           diff -q types/database.ts /tmp/database.ts || (echo "::error::types/database.ts desatualizado. Rode npm run db:types." && exit 1)
       - name: Build apontando para o Supabase local
         run: |
-          eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY)=')"
+          eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=')"
           echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+          # Só para os testes da etapa 3 (criar conversa de teste e rodar o worker)
+          echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY" >> "$GITHUB_ENV"
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
       - name: Instalar FFmpeg (worker)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
       - name: Worker processa a fila criada pelos testes (extração de áudio)
         run: |
           eval "$(supabase status -o env | grep -E '^(API_URL|SERVICE_ROLE_KEY|DB_URL)=')"

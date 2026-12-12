@@ -52,11 +52,13 @@ test.describe("captura e importação", () => {
     await page.getByRole("link", { name: "Abrir conversa" }).click();
     await expect(page.getByRole("heading", { name: "Reunião de teste" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Player de áudio" })).toBeVisible();
+    await page.getByRole("tab", { name: /^Notas/ }).click();
     await expect(page.getByText("Precisamos revisar a proposta.")).toBeVisible();
     await expect(page.getByRole("button", { name: /^Ir para 00:0\d: Momento marcado$/ })).toBeVisible();
     await expect(
       page.getByRole("region", { name: "Player de áudio" }).getByRole("button", { name: "Tocar" }),
     ).toBeVisible();
+    await page.getByRole("tab", { name: /^Processamento/ }).click();
     await expect(page.getByText("Preparar o áudio")).toBeVisible();
   });
 
