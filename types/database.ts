@@ -103,6 +103,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notes": {
+                  Row: {
+                    "author_id": string,"body": string | null,"client_ref": string | null,"created_at": string,"id": string,"kind": Database["public"]['Enums']["note_kind"],"meeting_id": string,"offset_seconds": number,"organization_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id": string,"body"?: string | null,"client_ref"?: string | null,"created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["note_kind"],"meeting_id": string,"offset_seconds"?: number,"organization_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "author_id"?: string,"body"?: string | null,"client_ref"?: string | null,"created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["note_kind"],"meeting_id"?: string,"offset_seconds"?: number,"organization_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notes_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: false
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notes_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"organization_members": {
                   Row: {
                     "created_at": string,"id": string,"invited_by": string | null,"organization_id": string,"role": Database["public"]['Enums']["org_role"],"updated_at": string,"user_id": string
@@ -157,6 +183,64 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"processing_errors": {
+                  Row: {
+                    "attempt": number,"created_at": string,"error_code": string,"id": number,"job_id": string,"message": string | null,"organization_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempt": number,"created_at"?: string,"error_code": string,"id"?: never,"job_id": string,"message"?: string | null,"organization_id": string
+                  }
+                  Update: {
+                    "attempt"?: number,"created_at"?: string,"error_code"?: string,"id"?: never,"job_id"?: string,"message"?: string | null,"organization_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "processing_errors_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: false
+      referencedRelation: "processing_jobs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "processing_errors_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"processing_jobs": {
+                  Row: {
+                    "attempts": number,"created_at": string,"created_by": string | null,"external_run_id": string | null,"finished_at": string | null,"id": string,"idempotency_key": string,"kind": Database["public"]['Enums']["job_kind"],"last_error": string | null,"max_attempts": number,"meeting_id": string,"organization_id": string,"payload": NonNullable<Json>,"recording_id": string | null,"result": Json | null,"run_after": string,"started_at": string | null,"status": Database["public"]['Enums']["job_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"created_by"?: string | null,"external_run_id"?: string | null,"finished_at"?: string | null,"id"?: string,"idempotency_key": string,"kind": Database["public"]['Enums']["job_kind"],"last_error"?: string | null,"max_attempts"?: number,"meeting_id": string,"organization_id": string,"payload"?: NonNullable<Json>,"recording_id"?: string | null,"result"?: Json | null,"run_after"?: string,"started_at"?: string | null,"status"?: Database["public"]['Enums']["job_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"created_by"?: string | null,"external_run_id"?: string | null,"finished_at"?: string | null,"id"?: string,"idempotency_key"?: string,"kind"?: Database["public"]['Enums']["job_kind"],"last_error"?: string | null,"max_attempts"?: number,"meeting_id"?: string,"organization_id"?: string,"payload"?: NonNullable<Json>,"recording_id"?: string | null,"result"?: Json | null,"run_after"?: string,"started_at"?: string | null,"status"?: Database["public"]['Enums']["job_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "processing_jobs_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: false
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "processing_jobs_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "processing_jobs_recording_id_fkey"
+      columns: ["recording_id"]
+isOneToOne: false
+      referencedRelation: "recordings"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_url": string | null,"company": string | null,"created_at": string,"default_organization_id": string | null,"department": string | null,"display_name": string | null,"email": string | null,"full_name": string | null,"id": string,"is_platform_admin": boolean,"job_title": string | null,"last_seen_at": string | null,"locale": string,"onboarding_completed_at": string | null,"phone": string | null,"primary_use": string | null,"timezone": string,"updated_at": string
@@ -203,6 +287,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "recording_consents_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"recordings": {
+                  Row: {
+                    "audio_path": string | null,"client_ref": string | null,"created_at": string,"deleted_at": string | null,"device_label": string | null,"duration_seconds": number | null,"external_id": string | null,"id": string,"imported_at": string,"kind": Database["public"]['Enums']["recording_kind"],"language": string,"meeting_id": string,"mime_type": string,"organization_id": string,"original_device": string | null,"original_filename": string | null,"owner_id": string,"peaks": Json | null,"processing_options": NonNullable<Json>,"recorded_at": string | null,"sha256": string | null,"size_bytes": number,"source": Database["public"]['Enums']["import_source"],"status": Database["public"]['Enums']["recording_status"],"storage_path": string,"updated_at": string,"uploaded_at": string | null,"verified_sha256": boolean | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "audio_path"?: string | null,"client_ref"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"device_label"?: string | null,"duration_seconds"?: number | null,"external_id"?: string | null,"id"?: string,"imported_at"?: string,"kind": Database["public"]['Enums']["recording_kind"],"language"?: string,"meeting_id": string,"mime_type": string,"organization_id": string,"original_device"?: string | null,"original_filename"?: string | null,"owner_id": string,"peaks"?: Json | null,"processing_options"?: NonNullable<Json>,"recorded_at"?: string | null,"sha256"?: string | null,"size_bytes": number,"source"?: Database["public"]['Enums']["import_source"],"status"?: Database["public"]['Enums']["recording_status"],"storage_path": string,"updated_at"?: string,"uploaded_at"?: string | null,"verified_sha256"?: boolean | null
+                  }
+                  Update: {
+                    "audio_path"?: string | null,"client_ref"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"device_label"?: string | null,"duration_seconds"?: number | null,"external_id"?: string | null,"id"?: string,"imported_at"?: string,"kind"?: Database["public"]['Enums']["recording_kind"],"language"?: string,"meeting_id"?: string,"mime_type"?: string,"organization_id"?: string,"original_device"?: string | null,"original_filename"?: string | null,"owner_id"?: string,"peaks"?: Json | null,"processing_options"?: NonNullable<Json>,"recorded_at"?: string | null,"sha256"?: string | null,"size_bytes"?: number,"source"?: Database["public"]['Enums']["import_source"],"status"?: Database["public"]['Enums']["recording_status"],"storage_path"?: string,"updated_at"?: string,"uploaded_at"?: string | null,"verified_sha256"?: boolean | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recordings_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: false
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recordings_organization_id_fkey"
       columns: ["organization_id"]
 isOneToOne: false
       referencedRelation: "organizations"
@@ -275,12 +385,55 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "log_event":
+            "claim_processing_job":
+{ Args: { "p_job_id"?: string,"p_kinds": (Database["public"]['Enums']["job_kind"])[] }; Returns: {
+              "attempts": number,
+"created_at": string,
+"created_by": string | null,
+"external_run_id": string | null,
+"finished_at": string | null,
+"id": string,
+"idempotency_key": string,
+"kind": Database["public"]['Enums']["job_kind"],
+"last_error": string | null,
+"max_attempts": number,
+"meeting_id": string,
+"organization_id": string,
+"payload": NonNullable<Json>,
+"recording_id": string | null,
+"result": Json | null,
+"run_after": string,
+"started_at": string | null,
+"status": Database["public"]['Enums']["job_status"],
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "processing_jobs"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"complete_upload":
+{ Args: { "p_recording_id": string }; Returns: Json
+                           },
+"fail_processing_job":
+{ Args: { "p_error_code": string,"p_job_id": string,"p_message"?: string,"p_retryable"?: boolean }; Returns: Database["public"]['Enums']["job_status"]
+                           },
+"finish_processing_job":
+{ Args: { "p_job_id": string,"p_result"?: Json }; Returns: undefined
+                           },
+"log_event":
 { Args: { "p_action": string,"p_entity_id"?: string,"p_entity_type"?: string,"p_metadata"?: Json,"p_organization_id"?: string }; Returns: undefined
+                           },
+"register_upload":
+{ Args: { "p_allow_duplicate"?: boolean,"p_client_ref"?: string,"p_device_label"?: string,"p_duration_seconds"?: number,"p_filename": string,"p_kind": Database["public"]['Enums']["recording_kind"],"p_mime_type": string,"p_recorded_at"?: string,"p_sha256"?: string,"p_size_bytes": number,"p_source"?: Database["public"]['Enums']["import_source"],"p_title": string }; Returns: Json
+                           },
+"retry_processing_job":
+{ Args: { "p_job_id": string }; Returns: string
                            }
           }
           Enums: {
-            "meeting_source": "recording"|"upload"|"call_import"|"note","meeting_status": "draft"|"recording"|"uploaded"|"queued"|"awaiting_quota"|"processing"|"ready"|"failed","org_role": "admin"|"manager"|"member"|"guest","subscription_status": "active"|"trialing"|"past_due"|"canceled","task_priority": "low"|"medium"|"high"|"urgent","task_status": "todo"|"in_progress"|"waiting"|"done"|"canceled","theme_preference": "light"|"dark"|"system"
+            "import_source": "device"|"whatsapp"|"phone_call"|"voice_recorder"|"telegram"|"video_call"|"other","job_kind": "extract_audio"|"transcribe"|"identify_speakers"|"summarize"|"generate_minutes"|"extract_tasks","job_status": "queued"|"running"|"succeeded"|"failed"|"awaiting_quota"|"canceled","meeting_source": "recording"|"upload"|"call_import"|"note","meeting_status": "draft"|"recording"|"uploaded"|"queued"|"awaiting_quota"|"processing"|"ready"|"failed","note_kind": "note"|"bookmark","org_role": "admin"|"manager"|"member"|"guest","recording_kind": "recording"|"import","recording_status": "uploading"|"uploaded"|"processing"|"ready"|"failed","subscription_status": "active"|"trialing"|"past_due"|"canceled","task_priority": "low"|"medium"|"high"|"urgent","task_status": "todo"|"in_progress"|"waiting"|"done"|"canceled","theme_preference": "light"|"dark"|"system"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -400,7 +553,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "meeting_source": ["recording", "upload", "call_import", "note"],"meeting_status": ["draft", "recording", "uploaded", "queued", "awaiting_quota", "processing", "ready", "failed"],"org_role": ["admin", "manager", "member", "guest"],"subscription_status": ["active", "trialing", "past_due", "canceled"],"task_priority": ["low", "medium", "high", "urgent"],"task_status": ["todo", "in_progress", "waiting", "done", "canceled"],"theme_preference": ["light", "dark", "system"]
+            "import_source": ["device", "whatsapp", "phone_call", "voice_recorder", "telegram", "video_call", "other"],"job_kind": ["extract_audio", "transcribe", "identify_speakers", "summarize", "generate_minutes", "extract_tasks"],"job_status": ["queued", "running", "succeeded", "failed", "awaiting_quota", "canceled"],"meeting_source": ["recording", "upload", "call_import", "note"],"meeting_status": ["draft", "recording", "uploaded", "queued", "awaiting_quota", "processing", "ready", "failed"],"note_kind": ["note", "bookmark"],"org_role": ["admin", "manager", "member", "guest"],"recording_kind": ["recording", "import"],"recording_status": ["uploading", "uploaded", "processing", "ready", "failed"],"subscription_status": ["active", "trialing", "past_due", "canceled"],"task_priority": ["low", "medium", "high", "urgent"],"task_status": ["todo", "in_progress", "waiting", "done", "canceled"],"theme_preference": ["light", "dark", "system"]
           }
         }
 } as const

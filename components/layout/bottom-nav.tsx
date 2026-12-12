@@ -2,11 +2,28 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { isActivePath, visibleNavItems } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
+/**
+ * Em rotas com parâmetros (ex.: /meetings/[id]) o caminho só existe na hora do
+ * pedido. O menu aparece já no "casco" estático (sem item ativo) e o destaque
+ * do item atual chega logo em seguida (Cache Components / navegação instantânea).
+ */
 export function BottomNav() {
-  const pathname = usePathname();
+  return (
+    <Suspense fallback={<BottomNavView pathname="" />}>
+      <BottomNavWithPath />
+    </Suspense>
+  );
+}
+
+function BottomNavWithPath() {
+  return <BottomNavView pathname={usePathname()} />;
+}
+
+function BottomNavView({ pathname }: { pathname: string }) {
   const items = visibleNavItems("mobile");
 
   return (

@@ -11,9 +11,17 @@
 - **Consentimento de gravação**: confirmação obrigatória antes de gravar, registrada com texto e versão do aviso.
 - **Service worker**: não guarda áudio nem dados pessoais em cache.
 
+## Implementado na etapa 2
+
+- **Storage privado** (`recordings`): sem acesso público; envio só para o caminho de uma gravação registrada pelo próprio usuário; leitura só por quem pode ver a conversa; player e download com URLs temporárias de 1 h.
+- **Integridade**: SHA-256 calculado no aparelho e conferido pelo worker; tamanho conferido no banco antes de processar.
+- **Limites do plano no banco**: tamanho, duração, armazenamento e lote validados no servidor (`register_upload`), não só na tela.
+- **Fila protegida**: usuários não escrevem em `recordings` nem em `processing_jobs`; o worker usa `service_role`, que nunca vai ao navegador.
+- **Dados no aparelho**: os blocos da gravação ficam no IndexedDB só até o envio ser confirmado, e são ligados ao usuário (não aparecem para outra conta no mesmo aparelho).
+
 ## Próximas etapas
 
-2FA (TOTP), gerenciamento e encerramento remoto de sessões, central de privacidade, exportação/exclusão de conta, Storage privado com URLs temporárias, limites de uso, CSP com nonce, Sentry sem conteúdo de transcrições.
+2FA (TOTP), gerenciamento e encerramento remoto de sessões, central de privacidade, exportação/exclusão de conta, CSP com nonce, Sentry sem conteúdo de transcrições, exclusão segura de áudios (retenção).
 
 ## Provedores com transferência internacional (a registrar quando escolhidos)
 

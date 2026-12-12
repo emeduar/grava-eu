@@ -62,6 +62,16 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Instalar FFmpeg (worker)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Worker processa a fila criada pelos testes (extração de áudio)
+        run: |
+          eval "$(supabase status -o env | grep -E '^(API_URL|SERVICE_ROLE_KEY|DB_URL)=')"
+          SUPABASE_URL=$API_URL SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY npx tsx worker/local.ts --once
+          ok=$(psql "$DB_URL" -Atc "select count(*) from processing_jobs where kind='extract_audio' and status='succeeded'")
+          bad=$(psql "$DB_URL" -Atc "select count(*) from processing_jobs where kind='extract_audio' and status in ('failed','queued','running')")
+          echo "extração ok: $ok · pendentes/falhas: $bad"
+          test "$ok" -gt 0 && test "$bad" -eq 0
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
