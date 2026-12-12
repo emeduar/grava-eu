@@ -1,6 +1,6 @@
 # Arquitetura
 
-## Visão geral (etapa 1)
+## Visão geral (etapas 1 e 2)
 
 ```
 Navegador / PWA ──► Vercel (Next.js 16)
@@ -11,10 +11,13 @@ Navegador / PWA ──► Vercel (Next.js 16)
                      └─ lib/data/* .......... acesso a dados no servidor (DAL)
                                │
                                ▼
-                     Supabase (sa-east-1): Auth · Postgres + RLS · Storage (próximas etapas)
+                     Supabase (sa-east-1): Auth · Postgres + RLS · Storage privado (TUS)
+                               ▲
+                               │ service_role
+                     Worker: Trigger.dev + FFmpeg (produção) ou `npm run worker` (local)
 ```
 
-Próximas etapas adicionam: Storage privado com upload retomável (TUS), fila Trigger.dev com FFmpeg, provedores de transcrição e LLM, API REST `/api/v1` e MCP `/api/mcp`. Nenhuma rota da Vercel processa mídia (spec 30.2).
+Etapa 2: gravação com blocos no IndexedDB, envio retomável (TUS) ao Storage privado, central de importação, fila `processing_jobs` e extração de áudio com FFmpeg fora da Vercel. Detalhes em [PROCESSING.md](PROCESSING.md). Próximas etapas: transcrição, LLM, API REST `/api/v1` e MCP `/api/mcp`.
 
 ## Decisões
 

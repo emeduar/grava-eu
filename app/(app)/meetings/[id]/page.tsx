@@ -1,0 +1,117 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import { Suspense } from "react";
+import { MeetingWorkspace } from "@/components/meetings/meeting-workspace";
+import { Badge } from "@/components/ui/badge";
+import { SectionBoundary } from "@/components/ui/section-error";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getCurrentUser } from "@/lib/auth/session";
+import { getMeetingDetail, type MeetingDetail } from "@/lib/data/meetings";
+import { formatBytes, SOURCE_LABELS, type ImportSource } from "@/lib/media/formats";
+import { MEETING_STATUS } from "@/lib/meeting-status";
+import { formatClock } from "@/lib/audio/recorder";
+
+export const metadata: Metadata = { title: "Conversa" };
+
+export default function MeetingPage({ params }: PageProps<"/meetings/[id]">) {
+  return (
+    <>
+      <Link
+        href="/meetings"
+        className="text-muted-foreground hover:text-foreground mb-4 inline-flex items-center gap-1.5 text-sm font-medium"
+      >
+        <ArrowLeft className="size-4" aria-hidden /> Conversas
+      </Link>
+      <SectionBoundary label="esta conversa">
+        <Suspense
+          fallback={
+            <div className="space-y-4">
+              <Skeleton className="h-9 w-72" />
+              <Skeleton className="h-56 rounded-2xl" />
+            </div>
+          }
+        >
+          <MeetingContent params={params} />
+        </Suspense>
+      </SectionBoundary>
+    </>
+  );
+}
+
+async function MeetingContent({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const user = await getCurrentUser();
+  const meeting = await getMeetingDetail(user, id);
+  if (!meeting) notFound();
+  return (
+    <div className="space-y-6">
+      <Header meeting={meeting} timeZone={user.timezone} />
+      <MeetingWorkspace meeting={meeting} />
+      <Details meeting={meeting} timeZone={user.timezone} />
+    </div>
+  );
+}
+
+function fmtDate(iso: string | null, timeZone: string) {
+  if (!iso) return "—";
+  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short", timeZone }).format(new Date(iso));
+}
+
+function Header({ meeting, timeZone }: { meeting: MeetingDetail; timeZone: string }) {
+  const st =
+    meeting.status === "queued" && meeting.recording?.status === "ready"
+      ? { label: "Áudio pronto", tone: "accent" as const }
+      : (MEETING_STATUS[meeting.status] ?? { label: meeting.status, tone: "outline" as const });
+  const source = meeting.recording ? SOURCE_LABELS[meeting.recording.source as ImportSource] : null;
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant={st.tone}>{st.label}</Badge>
+        {meeting.recording?.kind === "recording" ? (
+          <Badge variant="outline">Gravado no app</Badge>
+        ) : source ? (
+          <Badge variant="outline">{source}</Badge>
+        ) : null}
+      </div>
+      <h1 className="text-2xl font-semibold tracking-tight md:text-[28px]">{meeting.title}</h1>
+      <p className="text-muted-foreground">
+        {fmtDate(meeting.startedAt ?? meeting.createdAt, timeZone)}
+        {meeting.durationSeconds ? ` · ${formatClock(meeting.durationSeconds)}` : ""}
+      </p>
+    </div>
+  );
+}
+
+function Details({ meeting, timeZone }: { meeting: MeetingDetail; timeZone: string }) {
+  const r = meeting.recording;
+  if (!r) return null;
+  const rows: [string, string][] = [
+    ["Nome original", r.originalFilename ?? "—"],
+    ["Origem", r.kind === "recording" ? "Gravado no Grava Eu" : (SOURCE_LABELS[r.source as ImportSource] ?? r.source)],
+    ["Formato", r.mimeType],
+    ["Tamanho", formatBytes(r.sizeBytes)],
+    ["Duração", r.durationSeconds ? formatClock(r.durationSeconds) : "calculando…"],
+    ["Data da gravação", fmtDate(r.recordedAt, timeZone)],
+    ["Data da importação", fmtDate(r.importedAt, timeZone)],
+    ["Dispositivo", r.deviceLabel ?? "—"],
+    [
+      "Verificação de integridade",
+      r.verified === true ? "Conferido (SHA-256)" : r.verified === false ? "Diferente do original" : "Pendente",
+    ],
+  ];
+  return (
+    <details className="bg-card shadow-soft rounded-2xl border p-5">
+      <summary className="cursor-pointer font-semibold">Detalhes do arquivo</summary>
+      <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-muted-foreground">{k}</dt>
+            <dd className="break-words">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}

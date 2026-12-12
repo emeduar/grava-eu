@@ -14,6 +14,8 @@ export type CurrentUser = {
   organizationId: string | null;
   organizationName: string | null;
   providers: string[];
+  primaryUse: string | null;
+  onboardingCompletedAt: string | null;
 };
 
 /** Camada de acesso a dados (DAL): lê a sessão e o perfil uma vez por requisição. */
@@ -27,7 +29,9 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, email, full_name, display_name, avatar_url, timezone, default_organization_id, organizations:default_organization_id (name)")
+    .select(
+      "id, email, full_name, display_name, avatar_url, timezone, primary_use, onboarding_completed_at, default_organization_id, organizations:default_organization_id (name)",
+    )
     .eq("id", userId)
     .maybeSingle();
 
@@ -42,6 +46,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
     organizationId: profile?.default_organization_id ?? null,
     organizationName: profile?.organizations?.name ?? null,
     providers: claims.app_metadata?.providers ?? [],
+    primaryUse: profile?.primary_use ?? null,
+    onboardingCompletedAt: profile?.onboarding_completed_at ?? null,
   };
 });
 

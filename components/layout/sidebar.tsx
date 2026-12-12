@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { useCallback, useSyncExternalStore } from "react";
+import { Suspense, useCallback, useSyncExternalStore } from "react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { isActivePath, visibleNavItems } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
@@ -18,8 +18,24 @@ function getCollapsed() {
   return typeof window !== "undefined" && window.localStorage.getItem(STORAGE_KEY) === "1";
 }
 
+/**
+ * Em rotas com parâmetros (ex.: /meetings/[id]) o caminho só existe na hora do
+ * pedido. O menu aparece já no "casco" estático (sem item ativo) e o destaque
+ * do item atual chega logo em seguida (Cache Components / navegação instantânea).
+ */
 export function Sidebar() {
-  const pathname = usePathname();
+  return (
+    <Suspense fallback={<SidebarView pathname="" />}>
+      <SidebarWithPath />
+    </Suspense>
+  );
+}
+
+function SidebarWithPath() {
+  return <SidebarView pathname={usePathname()} />;
+}
+
+function SidebarView({ pathname }: { pathname: string }) {
   const collapsed = useSyncExternalStore(subscribe, getCollapsed, () => false);
   const toggle = useCallback(() => {
     window.localStorage.setItem(STORAGE_KEY, getCollapsed() ? "0" : "1");

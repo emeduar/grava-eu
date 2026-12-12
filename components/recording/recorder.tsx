@@ -1,64 +1,206 @@
 "use client";
 
-import { Copy, Download, Mic, Pause, Play, RotateCcw, ShieldCheck, Square } from "lucide-react";
+import {
+  Bookmark,
+  CloudOff,
+  Copy,
+  ExternalLink,
+  Mic,
+  MicOff,
+  NotebookPen,
+  Pause,
+  Play,
+  RotateCcw,
+  ShieldCheck,
+  Square,
+  Trash2,
+} from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Waveform } from "@/components/brand/waveform";
+import { PendingRecordings } from "@/components/recording/pending-recordings";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   CONSENT_NOTICE_TEXT,
   CONSENT_NOTICE_VERSION,
-  extensionFor,
   formatClock,
   micErrorMessage,
   pickMimeType,
 } from "@/lib/audio/recorder";
+import { uploadErrorMessage } from "@/lib/media/formats";
+import {
+  appendChunk,
+  createSession,
+  freeSpaceBytes,
+  isLocalStoreAvailable,
+  LOW_SPACE_BYTES,
+  requestPersistentStorage,
+  updateSession,
+  type LocalNote,
+  type LocalSession,
+} from "@/lib/recording/local-store";
+import { uploadLocalSession } from "@/lib/recording/upload-session";
 import { createClient } from "@/lib/supabase/client";
+import type { PipelineStage } from "@/lib/upload/pipeline";
 import { cn } from "@/lib/utils";
 
-type Phase = "idle" | "starting" | "recording" | "paused" | "done";
+type Phase = "idle" | "starting" | "recording" | "paused" | "stopping" | "uploading" | "upload_failed" | "done";
 const BAR_COUNT = 32;
+/** Blocos a cada 2 s: no pior caso, perde-se só o último trecho de 2 s. */
+const TIMESLICE_MS = 2000;
+const SILENCE_SECONDS = 20;
 
-export function Recorder({ organizationId, userId }: { organizationId: string | null; userId: string }) {
+const STAGE_LABEL: Record<PipelineStage, string> = {
+  hashing: "Preparando o arquivo…",
+  registering: "Registrando a gravação…",
+  uploading: "Enviando para a nuvem…",
+  confirming: "Conferindo o arquivo…",
+};
+
+function newId() {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function defaultTitle() {
+  const d = new Date();
+  return `Gravação de ${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às ${d
+    .toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+    .replace(":", "h")}`;
+}
+
+type WakeLockSentinelLike = { release: () => Promise<void> };
+
+export function Recorder({
+  organizationId,
+  userId,
+  maxDurationSeconds,
+}: {
+  organizationId: string | null;
+  userId: string;
+  maxDurationSeconds: number;
+}) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [levels, setLevels] = useState<number[]>(() => Array(BAR_COUNT).fill(0.08));
-  const [result, setResult] = useState<{ url: string; mime: string; seconds: number } | null>(null);
+  const [title, setTitle] = useState("");
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [deviceId, setDeviceId] = useState<string>("");
+  const [notes, setNotes] = useState<LocalNote[]>([]);
+  const [noteDraft, setNoteDraft] = useState("");
+  const [tab, setTab] = useState<"notes" | "bookmarks">("notes");
+  const [silent, setSilent] = useState(false);
+  const [stage, setStage] = useState<PipelineStage | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [result, setResult] = useState<{ url: string; meetingId: string } | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [pendingRefresh, setPendingRefresh] = useState(0);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const rafRef = useRef<number | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
-  const elapsedRef = useRef(0);
   const tickRef = useRef<number | null>(null);
+  const elapsedRef = useRef(0);
+  const seqRef = useRef(0);
+  const sessionRef = useRef<LocalSession | null>(null);
+  const writeChain = useRef<Promise<void>>(Promise.resolve());
+  const silenceSinceRef = useRef<number | null>(null);
+  const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
+  const cancelledRef = useRef(false);
 
-  const cleanup = useCallback(() => {
+  const cleanupMedia = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     if (tickRef.current) window.clearInterval(tickRef.current);
     streamRef.current?.getTracks().forEach((t) => t.stop());
     audioCtxRef.current?.close().catch(() => {});
+    wakeLockRef.current?.release().catch(() => {});
     rafRef.current = null;
     tickRef.current = null;
     streamRef.current = null;
     audioCtxRef.current = null;
+    wakeLockRef.current = null;
   }, []);
 
-  useEffect(() => () => cleanup(), [cleanup]);
-  useEffect(() => () => {
-    if (result) URL.revokeObjectURL(result.url);
-  }, [result]);
+  useEffect(() => () => cleanupMedia(), [cleanupMedia]);
+  useEffect(
+    () => () => {
+      if (result) URL.revokeObjectURL(result.url);
+    },
+    [result],
+  );
 
-  // Evita perder a gravação ao fechar a aba sem querer.
+  // Lista de microfones (os nomes só aparecem depois da permissão)
+  const loadDevices = useCallback(() => {
+    const md = typeof navigator !== "undefined" ? navigator.mediaDevices : undefined;
+    if (!md?.enumerateDevices) return;
+    md.enumerateDevices()
+      .then((all) => setDevices(all.filter((d) => d.kind === "audioinput" && d.deviceId)))
+      .catch(() => setDevices([]));
+  }, []);
   useEffect(() => {
-    if (phase !== "recording" && phase !== "paused") return;
+    navigator.mediaDevices
+      ?.enumerateDevices?.()
+      .then((all) => setDevices(all.filter((d) => d.kind === "audioinput" && d.deviceId)))
+      .catch(() => setDevices([]));
+    navigator.mediaDevices?.addEventListener?.("devicechange", loadDevices);
+    return () => navigator.mediaDevices?.removeEventListener?.("devicechange", loadDevices);
+  }, [loadDevices]);
+
+  // Aviso de pouco espaço no aparelho (spec 30.4)
+  useEffect(() => {
+    freeSpaceBytes().then((free) => {
+      if (free !== null && free < LOW_SPACE_BYTES)
+        setWarning("Pouco espaço livre neste aparelho (menos de 500 MB). Libere espaço para gravações longas.");
+    });
+  }, []);
+
+  // Não deixa fechar a aba sem querer durante a gravação ou o envio
+  useEffect(() => {
+    if (!["recording", "paused", "stopping", "uploading"].includes(phase)) return;
     const handler = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
   }, [phase]);
+
+  // Mantém a tela ligada durante a gravação (importante no iPhone — spec 5.4)
+  useEffect(() => {
+    if (phase !== "recording" && phase !== "paused") return;
+    const reacquire = async () => {
+      if (document.visibilityState !== "visible" || wakeLockRef.current) return;
+      try {
+        const wl = (navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<WakeLockSentinelLike> } })
+          .wakeLock;
+        if (wl) wakeLockRef.current = await wl.request("screen");
+      } catch {
+        // sem suporte: segue normalmente
+      }
+    };
+    reacquire();
+    const onVis = () => {
+      if (document.visibilityState === "visible") {
+        wakeLockRef.current = null;
+        reacquire();
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [phase]);
+
+  const persistNotes = useCallback((next: LocalNote[]) => {
+    setNotes(next);
+    const s = sessionRef.current;
+    if (s) updateSession(s.id, { notes: next }).catch(() => {});
+  }, []);
 
   async function registerConsent() {
     if (!organizationId) return;
@@ -73,14 +215,49 @@ export function Recorder({ organizationId, userId }: { organizationId: string | 
     if (dbError) throw new Error("consent");
   }
 
+  const upload = useCallback(async (session: LocalSession) => {
+    setPhase("uploading");
+    setUploadError(null);
+    setProgress(0);
+    try {
+      const { meetingId, blob } = await uploadLocalSession(session, { onStage: setStage, onProgress: setProgress });
+      setResult({ url: URL.createObjectURL(blob), meetingId });
+      setPhase("done");
+      toast.success("Gravação salva na nuvem.");
+    } catch (err) {
+      const code = err instanceof Error ? err.message : "network";
+      setUploadError(uploadErrorMessage(navigator.onLine ? code : "offline"));
+      setPhase("upload_failed");
+    } finally {
+      setStage(null);
+    }
+  }, []);
+
+  // Sem internet: tenta de novo sozinho quando a conexão voltar
+  useEffect(() => {
+    if (phase !== "upload_failed") return;
+    const onOnline = () => {
+      if (sessionRef.current) upload(sessionRef.current);
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [phase, upload]);
+
   async function start() {
     setError(null);
+    setUploadError(null);
     if (!consent) {
       setError("Confirme que os participantes foram avisados antes de gravar.");
       return;
     }
-    if (typeof window === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setError("Este navegador não permite gravar áudio. Use Chrome, Edge, Safari ou Firefox atualizados.");
+      return;
+    }
+    if (!isLocalStoreAvailable()) {
+      setError(
+        "Este navegador não permite salvar a gravação no aparelho (modo anônimo?). Abra o Grava Eu numa janela normal.",
+      );
       return;
     }
     setPhase("starting");
@@ -93,48 +270,93 @@ export function Recorder({ organizationId, userId }: { organizationId: string | 
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        audio: {
+          deviceId: deviceId ? { exact: deviceId } : undefined,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
       });
       streamRef.current = stream;
+      loadDevices();
+      requestPersistentStorage();
+
       const mime = pickMimeType();
-      const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      const rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 64000 });
       recorderRef.current = rec;
-      chunksRef.current = [];
+      cancelledRef.current = false;
+      seqRef.current = 0;
       elapsedRef.current = 0;
       setElapsed(0);
+      setNotes([]);
 
+      const track = stream.getAudioTracks()[0];
+      const session = await createSession({
+        id: newId(),
+        userId,
+        title: title.trim() || defaultTitle(),
+        mimeType: rec.mimeType || mime || "audio/webm",
+        startedAt: new Date().toISOString(),
+        deviceLabel: track?.label?.slice(0, 200) || undefined,
+      });
+      sessionRef.current = session;
+      if (!title.trim()) setTitle(session.title);
+
+      // Cada bloco vai direto para o IndexedDB, em ordem
       rec.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
+        if (e.data.size === 0 || cancelledRef.current) return;
+        const seq = seqRef.current++;
+        const secs = elapsedRef.current;
+        writeChain.current = writeChain.current
+          .then(() => appendChunk(session.id, seq, e.data, secs))
+          .catch(() => setWarning("Não foi possível salvar um trecho no aparelho. Verifique o espaço livre."));
       };
-      rec.onstop = () => {
-        const type = rec.mimeType || mime || "audio/webm";
-        const blob = new Blob(chunksRef.current, { type });
-        setResult({ url: URL.createObjectURL(blob), mime: type, seconds: elapsedRef.current });
-        setPhase("done");
-        cleanup();
+      rec.onstop = async () => {
+        cleanupMedia();
+        await writeChain.current;
+        if (cancelledRef.current) return;
+        const saved = await updateSession(session.id, { status: "stopped", elapsedSeconds: elapsedRef.current });
+        if (saved) {
+          sessionRef.current = saved;
+          upload(saved);
+        }
       };
       rec.onstart = () => {
         setPhase("recording");
-        if ("vibrate" in navigator) navigator.vibrate?.(30);
+        navigator.vibrate?.(30);
       };
       rec.onerror = () => {
-        setError("A gravação foi interrompida por um erro do navegador.");
-        cleanup();
-        setPhase("idle");
+        setWarning("O navegador interrompeu a gravação. O que foi gravado até aqui está salvo.");
+        if (rec.state !== "inactive") rec.stop();
       };
+      track?.addEventListener("ended", () => {
+        setWarning("O microfone foi desconectado. Salvamos o que foi gravado até aqui.");
+        if (rec.state !== "inactive") rec.stop();
+      });
 
-      // Medidor de nível real do microfone
+      // Medidor de nível real + detecção de silêncio
       const ctx = new AudioContext();
       audioCtxRef.current = ctx;
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
       ctx.createMediaStreamSource(stream).connect(analyser);
-      const data = new Uint8Array(analyser.frequencyBinCount);
+      const freq = new Uint8Array(analyser.frequencyBinCount);
+      const wave = new Uint8Array(analyser.fftSize);
       const draw = () => {
-        analyser.getByteFrequencyData(data);
-        const step = Math.floor(data.length / BAR_COUNT) || 1;
-        const next = Array.from({ length: BAR_COUNT }, (_, i) => Math.max(0.08, (data[i * step] ?? 0) / 255));
-        setLevels(next);
+        analyser.getByteFrequencyData(freq);
+        analyser.getByteTimeDomainData(wave);
+        const step = Math.floor(freq.length / BAR_COUNT) || 1;
+        setLevels(Array.from({ length: BAR_COUNT }, (_, i) => Math.max(0.08, (freq[i * step] ?? 0) / 255)));
+        let peak = 0;
+        for (const v of wave) peak = Math.max(peak, Math.abs(v - 128));
+        const now = performance.now();
+        if (recorderRef.current?.state === "recording" && peak < 3) {
+          silenceSinceRef.current ??= now;
+          if (now - silenceSinceRef.current > SILENCE_SECONDS * 1000) setSilent(true);
+        } else {
+          silenceSinceRef.current = null;
+          setSilent(false);
+        }
         rafRef.current = requestAnimationFrame(draw);
       };
       draw();
@@ -143,12 +365,16 @@ export function Recorder({ organizationId, userId }: { organizationId: string | 
         if (recorderRef.current?.state === "recording") {
           elapsedRef.current += 1;
           setElapsed(elapsedRef.current);
+          if (elapsedRef.current >= maxDurationSeconds) {
+            toast.info("Chegamos ao limite de duração do seu plano. A gravação foi finalizada e salva.");
+            recorderRef.current.stop();
+          }
         }
       }, 1000);
 
-      rec.start(1000);
+      rec.start(TIMESLICE_MS);
     } catch (err) {
-      cleanup();
+      cleanupMedia();
       setPhase("idle");
       setError(micErrorMessage(err));
     }
@@ -163,13 +389,54 @@ export function Recorder({ organizationId, userId }: { organizationId: string | 
     setPhase("recording");
   }
   function stop() {
+    if (recorderRef.current && recorderRef.current.state !== "inactive") {
+      setPhase("stopping");
+      recorderRef.current.stop();
+    }
+  }
+  async function cancel() {
+    cancelledRef.current = true;
+    setConfirmCancel(false);
     if (recorderRef.current && recorderRef.current.state !== "inactive") recorderRef.current.stop();
+    cleanupMedia();
+    await writeChain.current;
+    const s = sessionRef.current;
+    if (s) {
+      const { deleteSession } = await import("@/lib/recording/local-store");
+      await deleteSession(s.id);
+    }
+    sessionRef.current = null;
+    reset();
+    toast("Gravação descartada.");
   }
   function reset() {
     setResult(null);
     setElapsed(0);
+    setNotes([]);
+    setTitle("");
+    setUploadError(null);
     setLevels(Array(BAR_COUNT).fill(0.08));
     setPhase("idle");
+    setPendingRefresh((n) => n + 1);
+  }
+
+  function addBookmark() {
+    persistNotes([...notes, { id: newId(), kind: "bookmark", offsetSeconds: elapsedRef.current }]);
+    toast.success(`Momento marcado em ${formatClock(elapsedRef.current)}`);
+  }
+  function addNote() {
+    const body = noteDraft.trim();
+    if (!body) return;
+    persistNotes([
+      ...notes,
+      { id: newId(), kind: "note", offsetSeconds: elapsedRef.current, body: body.slice(0, 2000) },
+    ]);
+    setNoteDraft("");
+  }
+  function changeTitle(value: string) {
+    setTitle(value);
+    const s = sessionRef.current;
+    if (s && value.trim()) updateSession(s.id, { title: value.trim().slice(0, 200) }).catch(() => {});
   }
 
   async function copyNotice() {
@@ -182,36 +449,78 @@ export function Recorder({ organizationId, userId }: { organizationId: string | 
   }
 
   const active = phase === "recording" || phase === "paused";
+  const visibleNotes = notes.filter((n) => (tab === "notes" ? n.kind === "note" : n.kind === "bookmark"));
 
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-3xl bg-profundo px-6 py-10 text-gelo shadow-soft dark:bg-petroleo/60 dark:ring-1 dark:ring-white/10">
+      {phase === "idle" ? <PendingRecordings userId={userId} refreshKey={pendingRefresh} /> : null}
+
+      {phase === "idle" || phase === "starting" || active ? (
+        <div className="space-y-1.5">
+          <Label htmlFor="rec-title">Título da conversa</Label>
+          <Input
+            id="rec-title"
+            value={title}
+            maxLength={200}
+            placeholder="Ex.: Reunião comercial com a Acme"
+            onChange={(e) => changeTitle(e.target.value)}
+          />
+        </div>
+      ) : null}
+
+      <section className="bg-profundo text-gelo shadow-soft dark:bg-petroleo/60 relative overflow-hidden rounded-3xl px-6 py-10 dark:ring-1 dark:ring-white/10">
         <div className="flex flex-col items-center gap-6 text-center">
-          <div aria-live="polite" className="flex h-7 items-center gap-2 text-sm font-medium">
+          <div aria-live="polite" className="flex min-h-7 items-center gap-2 text-sm font-medium">
             {phase === "recording" ? (
               <>
-                <span className="size-2.5 animate-pulse rounded-full bg-record" aria-hidden /> Gravando
+                <span className="bg-record size-2.5 animate-pulse rounded-full" aria-hidden /> Gravando ·{" "}
+                {silent ? <span className="text-warning">não estamos ouvindo nada</span> : "microfone OK"}
               </>
             ) : phase === "paused" ? (
               "Pausado"
             ) : phase === "starting" ? (
               "Preparando o microfone…"
+            ) : phase === "stopping" ? (
+              "Salvando…"
+            ) : phase === "uploading" ? (
+              ((stage && STAGE_LABEL[stage]) ?? "Enviando…")
+            ) : phase === "upload_failed" ? (
+              "Salvo neste aparelho"
             ) : phase === "done" ? (
-              "Gravação concluída"
+              "Gravação salva na nuvem"
             ) : (
               <span className="text-gelo/70">Pronto para gravar</span>
             )}
           </div>
 
           <p className="text-5xl font-light tracking-tight tabular-nums" aria-label={`Tempo: ${formatClock(elapsed)}`}>
-            {formatClock(phase === "done" && result ? result.seconds : elapsed)}
+            {formatClock(elapsed)}
           </p>
 
           <Waveform
             levels={active ? levels : undefined}
             animated={false}
-            className={cn("h-20 w-full max-w-md text-limao", !active && "opacity-40")}
+            className={cn("text-limao h-20 w-full max-w-md", !active && "opacity-40")}
           />
+
+          {phase === "uploading" ? (
+            <div className="w-full max-w-sm space-y-2">
+              <div
+                role="progressbar"
+                aria-label="Progresso do envio"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(progress * 100)}
+                className="h-2 w-full overflow-hidden rounded-full bg-white/15"
+              >
+                <div
+                  className="bg-limao h-full rounded-full transition-[width]"
+                  style={{ width: `${Math.round(progress * 100)}%` }}
+                />
+              </div>
+              <p className="text-gelo/70 text-xs">{Math.round(progress * 100)}% · não feche esta tela</p>
+            </div>
+          ) : null}
 
           <div className="flex items-center gap-5">
             {phase === "idle" || phase === "starting" ? (
@@ -220,7 +529,7 @@ export function Recorder({ organizationId, userId }: { organizationId: string | 
                 onClick={start}
                 disabled={phase === "starting"}
                 aria-label="Iniciar gravação"
-                className="grid size-20 place-items-center rounded-full bg-record text-white shadow-xl ring-8 ring-record/20 transition-transform hover:scale-105 focus-visible:ring-limao active:scale-95 disabled:opacity-60"
+                className="bg-record ring-record/20 focus-visible:ring-limao grid size-20 place-items-center rounded-full text-white shadow-xl ring-8 transition-transform hover:scale-105 active:scale-95 disabled:opacity-60"
               >
                 <Mic className="size-8" aria-hidden />
               </button>
@@ -229,23 +538,38 @@ export function Recorder({ organizationId, userId }: { organizationId: string | 
               <>
                 <button
                   type="button"
+                  onClick={addBookmark}
+                  aria-label="Marcar momento importante"
+                  className="text-gelo grid size-14 place-items-center rounded-full bg-white/10 ring-1 ring-white/20 hover:bg-white/15"
+                >
+                  <Bookmark className="size-6" aria-hidden />
+                </button>
+                <button
+                  type="button"
                   onClick={phase === "recording" ? pause : resume}
                   aria-label={phase === "recording" ? "Pausar" : "Continuar"}
-                  className="grid size-14 place-items-center rounded-full bg-white/10 text-gelo ring-1 ring-white/20 hover:bg-white/15"
+                  className="text-gelo grid size-14 place-items-center rounded-full bg-white/10 ring-1 ring-white/20 hover:bg-white/15"
                 >
-                  {phase === "recording" ? <Pause className="size-6" aria-hidden /> : <Play className="size-6" aria-hidden />}
+                  {phase === "recording" ? (
+                    <Pause className="size-6" aria-hidden />
+                  ) : (
+                    <Play className="size-6" aria-hidden />
+                  )}
                 </button>
                 <button
                   type="button"
                   onClick={stop}
-                  aria-label="Parar e finalizar"
-                  className="grid size-20 place-items-center rounded-full bg-record text-white shadow-xl ring-8 ring-record/20 hover:scale-105 active:scale-95"
+                  aria-label="Parar e salvar"
+                  className="bg-record ring-record/20 grid size-20 place-items-center rounded-full text-white shadow-xl ring-8 hover:scale-105 active:scale-95"
                 >
                   <Square className="size-7 fill-current" aria-hidden />
                 </button>
               </>
             ) : null}
           </div>
+          {active ? (
+            <p className="text-gelo/60 text-xs">Cada trecho é salvo neste aparelho a cada 2 segundos.</p>
+          ) : null}
         </div>
       </section>
 
@@ -254,15 +578,44 @@ export function Recorder({ organizationId, userId }: { organizationId: string | 
           <p>{error}</p>
         </Alert>
       ) : null}
+      {warning ? (
+        <Alert variant="warning">
+          <p>{warning}</p>
+        </Alert>
+      ) : null}
+      {silent && phase === "recording" ? (
+        <Alert variant="warning">
+          <MicOff aria-hidden />
+          <p>Faz {SILENCE_SECONDS} segundos que não ouvimos nada. Confira se o microfone está ligado e sem mudo.</p>
+        </Alert>
+      ) : null}
 
       {phase === "idle" || phase === "starting" ? (
-        <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-soft">
+        <section className="bg-card shadow-soft space-y-4 rounded-2xl border p-5">
+          {devices.length > 1 ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="rec-device">Microfone</Label>
+              <select
+                id="rec-device"
+                value={deviceId}
+                onChange={(e) => setDeviceId(e.target.value)}
+                className="border-input bg-card h-11 w-full rounded-xl border px-3 text-sm"
+              >
+                <option value="">Padrão do sistema</option>
+                {devices.map((d, i) => (
+                  <option key={d.deviceId} value={d.deviceId}>
+                    {d.label || `Microfone ${i + 1}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
           <div className="flex items-start gap-3">
-            <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+            <ShieldCheck className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
             <div className="space-y-2 text-sm">
               <p className="font-medium">Avise quem vai participar</p>
               <p className="text-muted-foreground">Leia em voz alta ou cole no chat da reunião:</p>
-              <blockquote className="rounded-xl bg-muted p-3 text-foreground">“{CONSENT_NOTICE_TEXT}”</blockquote>
+              <blockquote className="bg-muted text-foreground rounded-xl p-3">“{CONSENT_NOTICE_TEXT}”</blockquote>
               <Button type="button" variant="ghost" size="sm" onClick={copyNotice}>
                 <Copy aria-hidden /> Copiar aviso
               </Button>
@@ -273,27 +626,140 @@ export function Recorder({ organizationId, userId }: { organizationId: string | 
               type="checkbox"
               checked={consent}
               onChange={(e) => setConsent(e.target.checked)}
-              className="mt-0.5 size-4 shrink-0 accent-primary"
+              className="accent-primary mt-0.5 size-4 shrink-0"
             />
             <span>Informei os participantes e tenho autorização para gravar esta conversa.</span>
           </label>
+          <p className="text-muted-foreground text-xs">
+            No iPhone, mantenha o Grava Eu aberto e a tela ligada durante a gravação. Se algo interromper, o que já foi
+            gravado fica salvo.
+          </p>
+        </section>
+      ) : null}
+
+      {active ? (
+        <section className="bg-card shadow-soft space-y-4 rounded-2xl border p-5">
+          <div role="tablist" aria-label="Notas e marcações" className="flex gap-2">
+            {(["notes", "bookmarks"] as const).map((t) => (
+              <button
+                key={t}
+                role="tab"
+                type="button"
+                aria-selected={tab === t}
+                onClick={() => setTab(t)}
+                className={cn(
+                  "rounded-full px-3.5 py-1.5 text-sm font-medium",
+                  tab === t
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t === "notes" ? "Notas" : "Marcações"} (
+                {notes.filter((n) => (t === "notes" ? n.kind === "note" : n.kind === "bookmark")).length})
+              </button>
+            ))}
+          </div>
+          {tab === "notes" ? (
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                addNote();
+              }}
+            >
+              <Label htmlFor="rec-note" className="sr-only">
+                Nova nota
+              </Label>
+              <Input
+                id="rec-note"
+                value={noteDraft}
+                maxLength={2000}
+                placeholder="Escreva uma nota…"
+                onChange={(e) => setNoteDraft(e.target.value)}
+              />
+              <Button type="submit" variant="secondary" disabled={!noteDraft.trim()}>
+                <NotebookPen aria-hidden /> Anotar
+              </Button>
+            </form>
+          ) : null}
+          {visibleNotes.length === 0 ? (
+            <p className="text-muted-foreground text-sm">
+              {tab === "notes"
+                ? "As notas ficam ligadas ao momento da gravação."
+                : "Toque no marcador para guardar um momento importante."}
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {visibleNotes.map((n) => (
+                <li key={n.id} className="bg-muted/60 flex items-start gap-3 rounded-xl p-3 text-sm">
+                  <span className="text-muted-foreground font-mono text-xs tabular-nums">
+                    {formatClock(n.offsetSeconds)}
+                  </span>
+                  <span className="min-w-0 flex-1 break-words">
+                    {n.kind === "bookmark" ? "Momento marcado" : n.body}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Remover"
+                    onClick={() => persistNotes(notes.filter((x) => x.id !== n.id))}
+                    className="text-muted-foreground hover:text-destructive"
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="border-t pt-3">
+            {confirmCancel ? (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span>Descartar esta gravação? Isso não pode ser desfeito.</span>
+                <Button type="button" size="sm" variant="destructive" onClick={cancel}>
+                  Sim, descartar
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmCancel(false)}>
+                  Continuar gravando
+                </Button>
+              </div>
+            ) : (
+              <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmCancel(true)}>
+                <Trash2 aria-hidden /> Cancelar gravação
+              </Button>
+            )}
+          </div>
+        </section>
+      ) : null}
+
+      {phase === "upload_failed" ? (
+        <section className="bg-card shadow-soft space-y-3 rounded-2xl border p-5">
+          <div className="flex items-start gap-3">
+            <CloudOff className="text-warning mt-0.5 size-5 shrink-0" aria-hidden />
+            <div className="space-y-1 text-sm">
+              <p className="font-medium">Sua gravação está salva neste aparelho</p>
+              <p className="text-muted-foreground">
+                {uploadError} Assim que a internet voltar, enviamos automaticamente.
+              </p>
+            </div>
+          </div>
+          <Button type="button" onClick={() => sessionRef.current && upload(sessionRef.current)}>
+            <RotateCcw aria-hidden /> Tentar enviar agora
+          </Button>
         </section>
       ) : null}
 
       {phase === "done" && result ? (
-        <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-soft">
+        <section className="bg-card shadow-soft space-y-4 rounded-2xl border p-5">
           <p className="font-medium">Ouça sua gravação</p>
           <audio controls src={result.url} className="w-full" />
-          <Alert variant="info">
-            <p>
-              Nesta versão a gravação fica apenas neste aparelho. O envio para a nuvem, a transcrição e o resumo chegam na próxima etapa do Grava Eu.
-            </p>
-          </Alert>
+          <p className="text-muted-foreground text-sm">
+            A gravação foi salva com segurança. Agora o Grava Eu prepara o áudio; a transcrição e o resumo chegam na
+            próxima etapa do produto.
+          </p>
           <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline">
-              <a href={result.url} download={`grava-eu-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.${extensionFor(result.mime)}`}>
-                <Download aria-hidden /> Baixar áudio
-              </a>
+            <Button asChild>
+              <Link href={`/meetings/${result.meetingId}`} prefetch>
+                <ExternalLink aria-hidden /> Abrir conversa
+              </Link>
             </Button>
             <Button type="button" variant="ghost" onClick={reset}>
               <RotateCcw aria-hidden /> Gravar outra

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Greeting } from "@/components/dashboard/greeting";
+import { OnboardingGate } from "@/components/dashboard/onboarding-gate";
 import { RecentMeetings } from "@/components/dashboard/recent-meetings";
 import { RecordHero } from "@/components/dashboard/record-hero";
 import { TaskSummary } from "@/components/dashboard/task-summary";
@@ -14,6 +15,9 @@ export const metadata: Metadata = { title: "Início" };
 export default function DashboardPage() {
   return (
     <div className="space-y-6 md:space-y-8">
+      <Suspense fallback={null}>
+        <OnboardingGate />
+      </Suspense>
       <Suspense
         fallback={
           <div className="space-y-2">

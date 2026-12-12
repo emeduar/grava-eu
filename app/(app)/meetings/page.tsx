@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MessagesSquare } from "lucide-react";
+import { MessagesSquare, Upload } from "lucide-react";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { MeetingList } from "@/components/meetings/meeting-list";
@@ -16,7 +16,17 @@ export const metadata: Metadata = { title: "Conversas" };
 export default function MeetingsPage() {
   return (
     <>
-      <PageHeader title="Conversas" description="Todas as suas reuniões, ligações e áudios em um só lugar." />
+      <PageHeader
+        title="Conversas"
+        description="Todas as suas reuniões, ligações e áudios em um só lugar."
+        action={
+          <Button asChild variant="outline">
+            <Link href="/import">
+              <Upload aria-hidden /> Importar
+            </Link>
+          </Button>
+        }
+      />
       <SectionBoundary label="suas conversas">
         <Suspense fallback={<Skeleton className="h-72 rounded-2xl" />}>
           <MeetingsContent />
@@ -36,9 +46,14 @@ async function MeetingsContent() {
         title="Você ainda não tem conversas"
         description="Grave uma reunião ou ligação. Depois de processada, ela aparece aqui com transcrição, resumo e plano de ação."
         action={
-          <Button asChild variant="record">
-            <Link href="/recording">Iniciar gravação</Link>
-          </Button>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button asChild variant="record">
+              <Link href="/recording">Iniciar gravação</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/import">Importar arquivo</Link>
+            </Button>
+          </div>
         }
       />
     );

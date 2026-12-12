@@ -11,11 +11,12 @@ describe("navegação", () => {
     const extra: NavItem[] = [
       ...NAV_ITEMS,
       { href: "/assistant", label: "Assistente IA", icon: Home, phase: 2, enabled: true, mobile: false, desktop: true },
-      { href: "/imports", label: "Importar", icon: Home, phase: 1, enabled: false, mobile: false, desktop: true },
+      { href: "/integrations", label: "Integrações", icon: Home, phase: 1, enabled: false, mobile: false, desktop: true },
     ];
     const labels = visibleNavItems("desktop", extra).map((i) => i.label);
     expect(labels).not.toContain("Assistente IA");
-    expect(labels).not.toContain("Importar");
+    expect(labels).not.toContain("Integrações");
+    expect(labels).toContain("Importar");
   });
 
   it("marca item ativo inclusive em subpáginas", () => {

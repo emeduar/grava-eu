@@ -1,17 +1,17 @@
 # PROGRESS — Grava Eu
 
-Atualizado em: 12/12/2026 · Etapa atual: **1 — Fundação** (concluída, aguardando GitHub/Supabase/Vercel reais)
+Atualizado em: 12/12/2026 · Etapa atual: **2 — Captura e importação** (concluída localmente; aguardando Supabase/Vercel/Trigger.dev reais)
 
 Percentuais medem o que foi implementado **e verificado** em relação ao escopo do MVP (Fase 1).
 
 | Módulo | Status | Progresso |
 | --- | --- | --- |
-| Arquitetura | Base pronta | 30% |
+| Arquitetura | Base + fila de processamento e worker | 45% |
 | Design system | Pronto (claro/escuro, tokens, componentes base) | 60% |
 | Autenticação | E-mail/senha, magic link, recuperação prontos; Google/Microsoft prontos no código, faltam credenciais | 50% |
-| Banco de dados | Núcleo multiempresa + RLS testado; demais tabelas nas próximas etapas | 20% |
-| Gravação | Captura no navegador com consentimento registrado, sem envio à nuvem | 15% |
-| Importação | Pendente | 0% |
+| Banco de dados | Núcleo + gravações, notas, fila, Storage privado; RLS testado | 40% |
+| Gravação | Gravação real em blocos no aparelho, envio retomável, recuperação, notas, marcações, player | 80% |
+| Importação | Áudio e vídeo em lote, WhatsApp, ligações, duplicidade, retomada, extração de áudio | 70% |
 | Transcrição | Pendente | 0% |
 | Participantes | Pendente | 0% |
 | Inteligência artificial | Pendente | 0% |
@@ -20,10 +20,22 @@ Percentuais medem o que foi implementado **e verificado** em relação ao escopo
 | Ligações | Pendente | 0% |
 | API REST | Pendente | 0% |
 | MCP | Pendente | 0% |
-| Segurança | RLS, cabeçalhos HTTP, proteção de redirecionamento, segredos fora do código | 25% |
-| Testes | Unidade, RLS e ponta a ponta rodando | 25% |
-| GitHub | Bloqueado: GitHub não conectado ao projeto | 0% |
+| Segurança | RLS, Storage privado com URLs temporárias, integridade SHA-256, limites no banco | 35% |
+| Testes | Unidade, banco (RLS + fila), ponta a ponta com microfone falso, worker no CI | 40% |
+| GitHub | Repositório privado com main/develop e CI | 80% |
 | Vercel | Bloqueado: conta/projeto não criados | 0% |
+
+## Etapa 2 — o que foi entregue e verificado
+
+- **Onboarding em 3 telas**: nome e uso principal, teste do microfone, primeira gravação ou importação.
+- **Gravação real**: blocos a cada 2 s salvos no IndexedDB, título editável, escolha do microfone, pausa, marcações, notas, cancelar com confirmação, tela ligada (Wake Lock), avisos de silêncio, de microfone desconectado e de pouco espaço.
+- **Envio retomável** (TUS) para o Storage privado, com hash SHA-256, conferência de tamanho e reenvio automático quando a internet volta.
+- **Recuperação de gravação interrompida**: aviso no Início e na tela Gravar; enviar ou descartar.
+- **Central de importação**: MP3, M4A, WAV, OGG, OPUS (WhatsApp), AAC, FLAC, AMR, MP4, MOV, WEBM, MKV, AVI; lote de até 50; origem detectada pelo nome; data original separada da data de importação; duplicidade por hash com "importar mesmo assim"; retomada de envios interrompidos.
+- **Página da conversa** com player (±10 s, 0,5x–3x, volume, forma de onda, marcadores clicáveis, download do original), notas, processamento por etapa com "tentar de novo" e detalhes do arquivo.
+- **Fila de processamento** (`processing_jobs`) com retentativas e espera crescente; **worker** com FFmpeg que confere integridade, extrai o áudio (também de vídeos), calcula duração e forma de onda e enfileira a transcrição (ou "Aguardando cota"). Roda localmente (`npm run worker`) e no Trigger.dev (`trigger/`).
+
+Verificação (12/12/2026, Supabase local): `lint` ok · `typecheck` ok · 24 testes de unidade ok · testes de banco ok (RLS + captura/fila/cota) · 14 testes ponta a ponta ok (celular e desktop: gravar, recuperar, importar) · worker processou 39 arquivos sem falha · `build` ok.
 
 ## Etapa 1 — o que foi entregue e verificado
 
@@ -42,19 +54,20 @@ Verificação (12/12/2026, ambiente local com Supabase local): `lint` ok · `typ
 
 | Item | O que falta | Quem |
 | --- | --- | --- |
-| Repositório GitHub `grava-eu` | Conectar o GitHub ao projeto no Claude | Responsável |
 | Supabase (dev/homolog/prod, sa-east-1) | Criar conta/projetos e informar URL + anon key + service role | Responsável |
 | Login com Google | Client ID/Secret no Google Cloud + ativar no Supabase | Responsável |
 | Login com Microsoft | App no Microsoft Entra (client ID/secret/tenant) + ativar no Supabase | Responsável |
 | E-mails transacionais | Conta Resend + domínio próprio (decisão 11) | Responsável |
 | Vercel | Conta/projeto ligado ao GitHub | Responsável |
+| Trigger.dev (fila em produção) | Conta + projeto; informar `TRIGGER_PROJECT_REF` e `TRIGGER_SECRET_KEY` (ver docs/PROCESSING.md) | Responsável |
+| Arquivos acima de 50 MB | Plano Pro do Supabase (o Gratuito limita 50 MB por arquivo) | Responsável |
 
 ## Decisões da seção 31 (todas aceitas com o padrão recomendado em 12/12/2026)
 
 1. Público inicial: profissional individual com organização pessoal automática — **implementado**.
 2. Fase 1 dividida em 1A e 1B — adotado no plano.
 3. Capacitor fora do MVP.
-4. Fila e workers: Trigger.dev com FFmpeg (etapa de processamento).
+4. Fila e workers: Trigger.dev com FFmpeg — **estrutura pronta**; worker local equivalente em uso até existir a conta.
 5. Limites: 1 GB e 4 h por arquivo — **gravados na tabela `plans`**.
 6. Planos e cotas da seção 30.5 — **gravados na tabela `plans`**.
 7. Fim da cota: salvar áudio e enfileirar (status `awaiting_quota` já existe).
@@ -64,6 +77,6 @@ Verificação (12/12/2026, ambiente local com Supabase local): `lint` ok · `typ
 11. Domínio e e-mail remetente: a definir.
 12. Logo e textos da landing: marca provisória em uso, a definir.
 
-## Próxima etapa (2)
+## Próxima etapa (3)
 
-Onboarding (3 telas), gravação com salvamento local (IndexedDB) e envio retomável ao Storage, central de importação e fila de processamento.
+Transcrição (avaliação Deepgram × AssemblyAI em português), diarização, identificação manual de participantes, importação de transcrições prontas (TXT, SRT, VTT, JSON) e documentos.
