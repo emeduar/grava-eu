@@ -1,6 +1,6 @@
 # PROGRESS — Grava Eu
 
-Atualizado em: 12/12/2026 · Etapa atual: **4 — Organização, API REST e MCP** (código pronto e testado no CI; falta publicar e ligar as chaves)
+Atualizado em: 12/12/2026 · Etapa atual: **4 — Organização, API REST e MCP** (pronto e verificado no CI; falta publicar e ligar as chaves)
 
 Percentuais medem o que foi implementado **e verificado** em relação ao escopo do MVP (Fase 1).
 
@@ -35,7 +35,7 @@ Percentuais medem o que foi implementado **e verificado** em relação ao escopo
 - **API REST `/api/v1`** (docs/API.md) e **MCP `/api/mcp`** (docs/MCP.md) com chaves criadas no Perfil (mostradas uma vez, só o hash guardado), escopos, validade, revogação, limite por minuto, auditoria e as mesmas permissões do usuário (RLS).
 - Camada de dados única (`lib/core`) usada pelo app, pela API e pelo MCP.
 
-Verificação local (Windows, sem Docker): `lint` ok · `typecheck` ok · testes de unidade ok (os 2 de PDF dependem do `pdftotext` do Linux e passam no CI). Banco, ponta a ponta e prints das telas rodam no CI do GitHub (`tests/db/organization.sql`, `tests/e2e/organization.spec.ts`, artefato "prints-das-telas").
+Verificação (CI do GitHub, Supabase local, 12/12/2026): `lint` ok · `typecheck` ok · 227 testes de unidade ok · testes de banco ok (inclui `tests/db/organization.sql`) · 17 testes ponta a ponta ok (importar → organizar → exportar zip → lixeira → chave → API REST → MCP) · `build` ok · tipos do banco conferidos.
 
 Fica para depois: OAuth 2.1 para API/MCP (hoje chaves por usuário), webhooks, pastas compartilhadas com a equipe, busca semântica (Fase 2).
 
