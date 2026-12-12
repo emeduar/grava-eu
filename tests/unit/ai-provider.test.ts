@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { aiConfigStatus, getLlmProvider } from "@/lib/ai/provider";
 import { DEFAULT_OPENAI_MODEL } from "@/lib/ai/openai";
+import { DEFAULT_DEEPSEEK_MODEL } from "@/lib/ai/deepseek";
 
 describe("getLlmProvider", () => {
   it("sem chave → null (IA aguardando configuração)", () => {
@@ -36,17 +37,39 @@ describe("getLlmProvider", () => {
     expect(getLlmProvider({ ALLOW_TEST_PROVIDERS: "1", OPENAI_API_KEY: "sk-x" })?.id).toBe("openai");
   });
 
+  it("DEEPSEEK_API_KEY → DeepSeek (preferida quando há as duas chaves)", () => {
+    expect(getLlmProvider({ DEEPSEEK_API_KEY: "sk-ds" })?.id).toBe("deepseek");
+    expect(getLlmProvider({ DEEPSEEK_API_KEY: "sk-ds" })?.model).toBe(DEFAULT_DEEPSEEK_MODEL);
+    expect(getLlmProvider({ DEEPSEEK_API_KEY: "sk-ds", OPENAI_API_KEY: "sk-x" })?.id).toBe("deepseek");
+    expect(getLlmProvider({ DEEPSEEK_API_KEY: "sk-ds", DEEPSEEK_MODEL: "deepseek-v4-pro" })?.model).toBe("deepseek-v4-pro");
+  });
+
+  it("AI_PROVIDER força o provedor", () => {
+    expect(getLlmProvider({ AI_PROVIDER: "openai", DEEPSEEK_API_KEY: "sk-ds", OPENAI_API_KEY: "sk-x" })?.id).toBe("openai");
+    expect(getLlmProvider({ AI_PROVIDER: "deepseek", OPENAI_API_KEY: "sk-x" })).toBeNull();
+  });
+
   it("provedor desconhecido → null", () => {
     expect(getLlmProvider({ AI_PROVIDER: "outro", OPENAI_API_KEY: "sk-x" })).toBeNull();
   });
 });
 
 describe("aiConfigStatus", () => {
-  it("falta OPENAI_API_KEY", () => {
+  it("sem chave pede DEEPSEEK_API_KEY (provedor padrão)", () => {
     const s = aiConfigStatus({});
     expect(s.configured).toBe(false);
-    expect(s.missing).toEqual(["OPENAI_API_KEY"]);
-    expect(s.message).toMatch(/Falta OPENAI_API_KEY/);
+    expect(s.missing).toEqual(["DEEPSEEK_API_KEY"]);
+    expect(s.message).toMatch(/Falta DEEPSEEK_API_KEY/);
+  });
+
+  it("AI_PROVIDER=openai sem chave pede OPENAI_API_KEY", () => {
+    expect(aiConfigStatus({ AI_PROVIDER: "openai" }).missing).toEqual(["OPENAI_API_KEY"]);
+  });
+
+  it("configurado com DeepSeek", () => {
+    const s = aiConfigStatus({ DEEPSEEK_API_KEY: "sk-ds" });
+    expect(s).toMatchObject({ configured: true, provider: "deepseek", model: DEFAULT_DEEPSEEK_MODEL, missing: [] });
+    expect(s.message).not.toContain("sk-ds");
   });
 
   it("configurado com OpenAI", () => {

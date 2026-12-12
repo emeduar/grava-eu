@@ -2,7 +2,18 @@
 
 A IA recebe a transcrição já com as vozes identificadas e devolve **um único JSON** com resumos, assuntos, decisões, tarefas, riscos, valores, ata e plano 5W2H (spec 11 e 11.2). Depois, o código confere a resposta (veja "Regras garantidas em código") e monta a ata e o resumo em Markdown, que viram PDF/DOCX em `lib/export`.
 
-**Situação atual:** código pronto e testado; **falta `OPENAI_API_KEY`**. Sem a chave, resumos, atas e tarefas ficam "aguardando configuração da IA" (`aiConfigStatus()` devolve `missing: ["OPENAI_API_KEY"]`).
+**Situação atual (12/12/2026):** o provedor padrão passou a ser a **DeepSeek** (`deepseek-flash`), a pedido do Emerson; **falta `DEEPSEEK_API_KEY`**. A OpenAI continua disponível como alternativa (`AI_PROVIDER=openai` + `OPENAI_API_KEY`).
+
+## DeepSeek (padrão)
+
+- Arquivo: `lib/ai/deepseek.ts`. Chat Completions em `https://api.deepseek.com/chat/completions`, formato compatível com a OpenAI.
+- A DeepSeek não tem schema estrito: usamos `response_format: {"type":"json_object"}`, mandamos o JSON Schema no prompt e validamos com zod. Resposta vazia ou fora do formato vira falha temporária (o worker tenta de novo).
+- Modelo padrão `deepseek-flash` (troque com `DEEPSEEK_MODEL`, ex.: `deepseek-v4-pro`). Janela de 1M tokens.
+- Preço (verificado em 12/12/2026 em <https://api-docs.deepseek.com/quick_start/pricing>), por 1M tokens, horário de pico: entrada US$ 0,30 (US$ 0,006 em cache), saída US$ 1,20; fora do pico, metade.
+- HTTP 402 = conta sem saldo (não tenta de novo).
+
+## OpenAI (alternativa)
+
 
 ## Provedor e modelo
 

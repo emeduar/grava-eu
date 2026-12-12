@@ -163,7 +163,7 @@ export function parseOpenAiResponse(body: ResponsesBody): Omit<LlmResult, "reque
   return { analysis: parsed.data, usage };
 }
 
-function errorForStatus(status: number): ProviderError {
+export function errorForStatus(status: number): ProviderError {
   if (status === 401 || status === 403) {
     return new ProviderError(
       "provider_auth",

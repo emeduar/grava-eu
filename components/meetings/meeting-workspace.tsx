@@ -138,7 +138,7 @@ export function MeetingWorkspace({
             : "O serviço de transcrição ainda não foi ligado (falta a chave). O áudio está salvo e será transcrito assim que for ligado."
           : services.ai
             ? "O resumo, a ata e o plano de ação estão sendo preparados."
-            : "A IA ainda não foi ligada (falta a chave da OpenAI). A transcrição já está disponível."}
+            : "A IA ainda não foi ligada (falta a chave da IA, DEEPSEEK_API_KEY). A transcrição já está disponível."}
       </p>
       {docs.transcript && !active ? (
         <div className="flex justify-center pt-1">

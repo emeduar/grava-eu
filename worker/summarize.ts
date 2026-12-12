@@ -31,7 +31,7 @@ export function mapEvidenceIds<T>(value: T, segMap: Map<string, string>): T {
  */
 export async function runSummarize(admin: Admin, job: Job): Promise<Record<string, unknown>> {
   const provider = getLlmProvider();
-  if (!provider) throw new JobError("provider_not_configured", "A IA ainda não está ligada (falta a chave da OpenAI).", true);
+  if (!provider) throw new JobError("provider_not_configured", "A IA ainda não está ligada (falta a chave da IA, DEEPSEEK_API_KEY).", true);
 
   const payload = (job.payload ?? {}) as { template?: string };
   const template = (payload.template && payload.template in MINUTES_TEMPLATES ? payload.template : "formal") as MinutesTemplate;

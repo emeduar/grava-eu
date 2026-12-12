@@ -1,13 +1,16 @@
 import type { AnalysisInput, MeetingAnalysis } from "./schema";
 import { createFixtureProvider } from "./fixture";
 import { createOpenAiProvider, DEFAULT_OPENAI_MODEL, parseReasoningEffort } from "./openai";
+import { createDeepSeekProvider, DEFAULT_DEEPSEEK_MODEL } from "./deepseek";
 
 /**
  * Camada de abstração da IA (spec 11). O app só conhece esta interface;
  * trocar de provedor = criar outro arquivo que implemente LlmProvider.
  */
 
-export type LlmProviderId = "openai" | "fixture";
+export type LlmProviderId = "deepseek" | "openai" | "fixture";
+
+const REAL_PROVIDERS = ["deepseek", "openai"];
 
 export type LlmUsage = { inputTokens: number; outputTokens: number };
 
@@ -30,7 +33,8 @@ export type AiEnv = Record<string, string | undefined>;
 /**
  * Escolhe o provedor pelas variáveis de ambiente:
  * - `AI_PROVIDER=fixture` + `ALLOW_TEST_PROVIDERS=1` → provedor de teste (nunca em produção);
- * - `OPENAI_API_KEY` → OpenAI (modelo em `OPENAI_MODEL`);
+ * - `AI_PROVIDER=deepseek|openai` escolhe o provedor; sem ele, usa a DeepSeek se
+ *   houver `DEEPSEEK_API_KEY`, senão a OpenAI se houver `OPENAI_API_KEY`;
  * - senão → null (a análise fica aguardando configuração).
  */
 export function getLlmProvider(env: AiEnv = process.env): LlmProvider | null {
@@ -38,7 +42,16 @@ export function getLlmProvider(env: AiEnv = process.env): LlmProvider | null {
   if (chosen === "fixture") {
     return env.ALLOW_TEST_PROVIDERS === "1" ? createFixtureProvider() : null;
   }
-  if (chosen && chosen !== "openai") return null;
+  if (chosen && !REAL_PROVIDERS.includes(chosen)) return null;
+  const deepseekKey = env.DEEPSEEK_API_KEY?.trim();
+  if (chosen === "deepseek" || (!chosen && deepseekKey)) {
+    if (!deepseekKey) return null;
+    return createDeepSeekProvider({
+      apiKey: deepseekKey,
+      model: env.DEEPSEEK_MODEL?.trim() || DEFAULT_DEEPSEEK_MODEL,
+      baseUrl: env.DEEPSEEK_BASE_URL?.trim() || undefined,
+    });
+  }
   const apiKey = env.OPENAI_API_KEY?.trim();
   if (!apiKey) return null;
   return createOpenAiProvider({
@@ -72,14 +85,14 @@ export function aiConfigStatus(env: AiEnv = process.env): AiConfigStatus {
       message: "AI_PROVIDER=fixture só funciona com ALLOW_TEST_PROVIDERS=1 (nunca em produção).",
     };
   }
-  if (chosen && chosen !== "openai" && chosen !== "fixture") {
+  if (chosen && !REAL_PROVIDERS.includes(chosen) && chosen !== "fixture") {
     return {
       configured: false,
       provider: null,
       model: null,
       isTest: false,
       missing: [],
-      message: `Provedor de IA desconhecido: "${chosen}". Use "openai".`,
+      message: `Provedor de IA desconhecido: "${chosen}". Use "deepseek" ou "openai".`,
     };
   }
   const provider = getLlmProvider(env);
@@ -89,8 +102,8 @@ export function aiConfigStatus(env: AiEnv = process.env): AiConfigStatus {
       provider: null,
       model: null,
       isTest: false,
-      missing: ["OPENAI_API_KEY"],
-      message: "Falta OPENAI_API_KEY: resumos, atas e tarefas ficam aguardando a configuração da IA.",
+      missing: [chosen === "openai" ? "OPENAI_API_KEY" : "DEEPSEEK_API_KEY"],
+      message: `Falta ${chosen === "openai" ? "OPENAI_API_KEY" : "DEEPSEEK_API_KEY"}: resumos, atas e tarefas ficam aguardando a configuração da IA.`,
     };
   }
   return {

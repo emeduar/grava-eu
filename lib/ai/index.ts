@@ -11,6 +11,8 @@ import type { AnalysisInput, MeetingAnalysis } from "./schema";
 export * from "./schema";
 export { getLlmProvider, aiConfigStatus } from "./provider";
 export type { LlmProvider, LlmProviderId, LlmUsage, LlmResult, AiEnv, AiConfigStatus } from "./provider";
+export { createDeepSeekProvider, DEFAULT_DEEPSEEK_MODEL, buildDeepSeekRequestBody } from "./deepseek";
+export type { DeepSeekProviderOptions } from "./deepseek";
 export { createOpenAiProvider, DEFAULT_OPENAI_MODEL, buildOpenAiJsonSchema, buildOpenAiRequestBody } from "./openai";
 export type { OpenAiProviderOptions, ReasoningEffort } from "./openai";
 export { createFixtureProvider, buildFixtureAnalysis, FIXTURE_MODEL } from "./fixture";
