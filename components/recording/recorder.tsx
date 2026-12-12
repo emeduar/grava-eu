@@ -5,6 +5,7 @@ import {
   CloudOff,
   Copy,
   ExternalLink,
+  MapPin,
   Mic,
   MicOff,
   NotebookPen,
@@ -81,10 +82,13 @@ export function Recorder({
   organizationId,
   userId,
   maxDurationSeconds,
+  saveLocation = false,
 }: {
   organizationId: string | null;
   userId: string;
   maxDurationSeconds: number;
+  /** Pedir a localização ao começar (preferência do Perfil). */
+  saveLocation?: boolean;
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [consent, setConsent] = useState(false);
@@ -105,6 +109,7 @@ export function Recorder({
   const [result, setResult] = useState<{ url: string; meetingId: string } | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [pendingRefresh, setPendingRefresh] = useState(0);
+  const [place, setPlace] = useState<"off" | "asking" | "saved" | "denied">("off");
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -302,6 +307,7 @@ export function Recorder({
       });
       sessionRef.current = session;
       if (!title.trim()) setTitle(session.title);
+      captureLocation(session.id);
 
       // Cada bloco vai direto para o IndexedDB, em ordem
       rec.ondataavailable = (e) => {
@@ -379,6 +385,33 @@ export function Recorder({
       setPhase("idle");
       setError(micErrorMessage(err));
     }
+  }
+
+  /** Pede a posição ao navegador (só com a preferência ligada) e guarda junto da gravação. */
+  function captureLocation(sessionId: string) {
+    if (!saveLocation || !("geolocation" in navigator)) {
+      setPlace("off");
+      return;
+    }
+    setPlace("asking");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const location = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: Number.isFinite(pos.coords.accuracy) ? Math.round(pos.coords.accuracy) : null,
+          capturedAt: new Date(pos.timestamp || Date.now()).toISOString(),
+        };
+        updateSession(sessionId, { location })
+          .then((saved) => {
+            if (saved && sessionRef.current?.id === sessionId) sessionRef.current = saved;
+          })
+          .catch(() => {});
+        setPlace("saved");
+      },
+      () => setPlace("denied"),
+      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 60_000 },
+    );
   }
 
   function pause() {
@@ -582,6 +615,16 @@ export function Recorder({
         <Alert variant="warning">
           <p>{warning}</p>
         </Alert>
+      ) : null}
+      {active && place !== "off" ? (
+        <p className="text-muted-foreground flex items-center justify-center gap-1.5 text-[13px]" aria-live="polite">
+          <MapPin className="size-3.5" aria-hidden />
+          {place === "asking"
+            ? "Pegando a localização…"
+            : place === "saved"
+              ? "Localização registrada."
+              : "Sem localização (permissão negada). A gravação continua normalmente."}
+        </p>
       ) : null}
       {silent && phase === "recording" ? (
         <Alert variant="warning">

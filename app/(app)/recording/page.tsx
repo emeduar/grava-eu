@@ -6,6 +6,7 @@ import { Recorder } from "@/components/recording/recorder";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getPlanLimits } from "@/lib/data/plan";
+import { getSaveLocation } from "@/lib/data/preferences";
 
 export const metadata: Metadata = { title: "Gravar" };
 
@@ -30,8 +31,13 @@ export default function RecordingPage() {
 
 async function RecorderLoader() {
   const user = await getCurrentUser();
-  const limits = await getPlanLimits(user);
+  const [limits, saveLocation] = await Promise.all([getPlanLimits(user), getSaveLocation(user)]);
   return (
-    <Recorder organizationId={user.organizationId} userId={user.id} maxDurationSeconds={limits.maxDurationSeconds} />
+    <Recorder
+      organizationId={user.organizationId}
+      userId={user.id}
+      maxDurationSeconds={limits.maxDurationSeconds}
+      saveLocation={saveLocation}
+    />
   );
 }

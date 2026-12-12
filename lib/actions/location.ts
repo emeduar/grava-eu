@@ -6,6 +6,12 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { reverseGeocode } from "@/lib/location/geocode";
 import { createClient } from "@/lib/supabase/server";
 
+type DbResult = PromiseLike<{ data: unknown[] | null; error: unknown }>;
+type LocationTable = {
+  upsert: (row: Record<string, unknown>, opts: { onConflict: string }) => { select: (c: string) => DbResult };
+  delete: () => { eq: (c: string, v: string) => { eq: (c: string, v: string) => DbResult } };
+};
+
 type Result = { ok: true } | { ok: false; error: string };
 
 const locationSchema = z.object({
@@ -26,19 +32,23 @@ export async function saveMeetingLocation(input: MeetingLocationInput): Promise<
   const sb = await createClient();
   const { lat, lng, accuracy, capturedAt, meetingId } = p.data;
   const place = await reverseGeocode(lat, lng);
-  const { data, error } = await sb
-    .from("meetings")
-    .update({
-      location_lat: lat,
-      location_lng: lng,
-      location_accuracy_m: accuracy ?? null,
-      location_label: place.label,
-      location_city: place.city,
-      location_captured_at: capturedAt ?? new Date().toISOString(),
-    })
-    .eq("id", meetingId)
-    .eq("owner_id", user.id)
-    .select("id");
+  // TODO(tipos): trocar por sb.from("meeting_locations") quando types/database.ts for regenerado no CI.
+  const locations = (sb as unknown as { from: (t: string) => LocationTable }).from("meeting_locations");
+  const { data, error } = await locations
+    .upsert(
+      {
+        meeting_id: meetingId,
+        owner_id: user.id,
+        lat,
+        lng,
+        accuracy_m: accuracy ?? null,
+        label: place.label,
+        city: place.city,
+        captured_at: capturedAt ?? new Date().toISOString(),
+      },
+      { onConflict: "meeting_id" },
+    )
+    .select("meeting_id");
   if (error || !data?.length) return { ok: false, error: "Não foi possível salvar a localização." };
   revalidatePath(`/meetings/${meetingId}`);
   return { ok: true };
@@ -49,20 +59,9 @@ export async function clearMeetingLocation(meetingId: string): Promise<Result> {
   if (!z.uuid().safeParse(meetingId).success) return { ok: false, error: "Conversa inválida." };
   const user = await getCurrentUser();
   const sb = await createClient();
-  const { data, error } = await sb
-    .from("meetings")
-    .update({
-      location_lat: null,
-      location_lng: null,
-      location_accuracy_m: null,
-      location_label: null,
-      location_city: null,
-      location_captured_at: null,
-    })
-    .eq("id", meetingId)
-    .eq("owner_id", user.id)
-    .select("id");
-  if (error || !data?.length) return { ok: false, error: "Não foi possível apagar a localização." };
+  const locations = (sb as unknown as { from: (t: string) => LocationTable }).from("meeting_locations");
+  const { error } = await locations.delete().eq("meeting_id", meetingId).eq("owner_id", user.id);
+  if (error) return { ok: false, error: "Não foi possível apagar a localização." };
   revalidatePath(`/meetings/${meetingId}`);
   revalidatePath("/meetings");
   return { ok: true };

@@ -337,14 +337,14 @@ isOneToOne: false
                   ]
                 },"meetings": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"deleted_at": string | null,"duration_seconds": number | null,"folder_id": string | null,"id": string,"location_accuracy_m": number | null,"location_captured_at": string | null,"location_city": string | null,"location_label": string | null,"location_lat": number | null,"location_lng": number | null,"is_favorite": boolean,"organization_id": string,"owner_id": string,"source": Database["public"]['Enums']["meeting_source"],"started_at": string | null,"status": Database["public"]['Enums']["meeting_status"],"title": string,"updated_at": string
+                    "archived_at": string | null,"created_at": string,"deleted_at": string | null,"duration_seconds": number | null,"folder_id": string | null,"id": string,"is_favorite": boolean,"organization_id": string,"owner_id": string,"source": Database["public"]['Enums']["meeting_source"],"started_at": string | null,"status": Database["public"]['Enums']["meeting_status"],"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"duration_seconds"?: number | null,"folder_id"?: string | null,"id"?: string,"location_accuracy_m"?: number | null,"location_captured_at"?: string | null,"location_city"?: string | null,"location_label"?: string | null,"location_lat"?: number | null,"location_lng"?: number | null,"is_favorite"?: boolean,"organization_id": string,"owner_id": string,"source"?: Database["public"]['Enums']["meeting_source"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_status"],"title"?: string,"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"duration_seconds"?: number | null,"folder_id"?: string | null,"id"?: string,"is_favorite"?: boolean,"organization_id": string,"owner_id": string,"source"?: Database["public"]['Enums']["meeting_source"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_status"],"title"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"duration_seconds"?: number | null,"folder_id"?: string | null,"id"?: string,"location_accuracy_m"?: number | null,"location_captured_at"?: string | null,"location_city"?: string | null,"location_label"?: string | null,"location_lat"?: number | null,"location_lng"?: number | null,"is_favorite"?: boolean,"organization_id"?: string,"owner_id"?: string,"source"?: Database["public"]['Enums']["meeting_source"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_status"],"title"?: string,"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"duration_seconds"?: number | null,"folder_id"?: string | null,"id"?: string,"is_favorite"?: boolean,"organization_id"?: string,"owner_id"?: string,"source"?: Database["public"]['Enums']["meeting_source"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_status"],"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {

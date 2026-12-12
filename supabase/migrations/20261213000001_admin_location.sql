@@ -13,15 +13,30 @@
 alter table public.profiles
   add column city text check (city is null or char_length(city) <= 120);
 
-alter table public.meetings
-  add column location_lat double precision check (location_lat is null or location_lat between -90 and 90),
-  add column location_lng double precision check (location_lng is null or location_lng between -180 and 180),
-  add column location_accuracy_m real check (location_accuracy_m is null or location_accuracy_m >= 0),
-  add column location_label text check (location_label is null or char_length(location_label) <= 300),
-  add column location_city text check (location_city is null or char_length(location_city) <= 120),
-  add column location_captured_at timestamptz,
-  add constraint meetings_location_pair check ((location_lat is null) = (location_lng is null));
-create index meetings_owner_city_idx on public.meetings (owner_id, location_city) where location_city is not null;
+-- Tabela própria (e não colunas em meetings): quem pode ler a conversa
+-- (compartilhamento, gestores da organização) NÃO vê onde ela foi gravada.
+create table public.meeting_locations (
+  meeting_id uuid primary key references public.meetings (id) on delete cascade,
+  owner_id uuid not null references auth.users (id) on delete cascade,
+  lat double precision not null check (lat between -90 and 90),
+  lng double precision not null check (lng between -180 and 180),
+  accuracy_m real check (accuracy_m is null or accuracy_m >= 0),
+  label text check (label is null or char_length(label) <= 300),
+  city text check (city is null or char_length(city) <= 120),
+  captured_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+create index meeting_locations_owner_city_idx on public.meeting_locations (owner_id, city);
+
+alter table public.meeting_locations enable row level security;
+create policy "meeting_locations_owner_all" on public.meeting_locations
+  for all to authenticated
+  using (owner_id = (select auth.uid()))
+  with check (
+    owner_id = (select auth.uid())
+    and exists (select 1 from public.meetings m where m.id = meeting_id and m.owner_id = (select auth.uid()))
+  );
+revoke all on public.meeting_locations from anon;
 
 -- -----------------------------------------------------------------------------
 -- Administração
@@ -132,9 +147,10 @@ begin
     'job_title', b.job_title,
     'city', b.city,
     'last_recording_city', (
-      select m.location_city from public.meetings m
-      where m.owner_id = b.id and m.location_city is not null and m.deleted_at is null
-      order by m.created_at desc limit 1
+      select l.city from public.meeting_locations l
+      join public.meetings m on m.id = l.meeting_id
+      where l.owner_id = b.id and l.city is not null and m.deleted_at is null
+      order by l.captured_at desc limit 1
     ),
     'is_admin', coalesce(b.is_platform_admin, false),
     'plan', (

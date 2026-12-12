@@ -42,16 +42,26 @@ declare v_org uuid; v_m uuid;
 begin
   select default_organization_id into v_org from public.profiles where id = auth.uid();
   insert into public.meetings (organization_id, owner_id, title) values (v_org, auth.uid(), 'Reunião com local') returning id into v_m;
-  update public.meetings set location_lat = -8.05, location_lng = -34.9, location_city = 'Recife', location_label = 'Boa Viagem, Recife'
-  where id = v_m;
-  begin
-    update public.meetings set location_lng = null where id = v_m;
-    raise exception 'aceitou latitude sem longitude';
-  exception when check_violation then null;
-  end;
-  update public.meetings set location_lat = null, location_lng = null, location_city = null, location_label = null where id = v_m;
-  update public.meetings set location_lat = -8.05, location_lng = -34.9, location_city = 'Recife' where id = v_m;
+  insert into public.meeting_locations (meeting_id, owner_id, lat, lng, city, label)
+  values (v_m, auth.uid(), -8.05, -34.9, 'Recife', 'Boa Viagem, Recife');
+  delete from public.meeting_locations where meeting_id = v_m;
+  insert into public.meeting_locations (meeting_id, owner_id, lat, lng, city) values (v_m, auth.uid(), -8.05, -34.9, 'Recife');
+  perform set_config('t.m', v_m::text, true);
   raise notice 'OK: localização da conversa';
+end $$;
+
+-- Outra pessoa não vê nem grava a localização da conversa da Bia
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+do $$
+begin
+  if exists (select 1 from public.meeting_locations) then raise exception 'localização vazou para outra pessoa'; end if;
+  begin
+    insert into public.meeting_locations (meeting_id, owner_id, lat, lng)
+    values (current_setting('t.m')::uuid, auth.uid(), 0, 0);
+    raise exception 'gravou localização em conversa alheia';
+  exception when insufficient_privilege then null;
+  end;
+  raise notice 'OK: localização só para o dono';
 end $$;
 
 -- Admin vê números e a lista, com cidade da última gravação
