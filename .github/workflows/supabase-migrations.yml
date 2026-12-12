@@ -39,12 +39,12 @@ jobs:
         run: |
           PASS=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"],safe=""))')
           echo "::add-mask::$PASS"
-          for host in aws-0-sa-east-1.pooler.supabase.com aws-1-sa-east-1.pooler.supabase.com; do
+          for host in $(for r in sa-east-1 us-east-1 us-east-2 us-west-1 us-west-2 ca-central-1 eu-west-1 eu-west-2 eu-west-3 eu-central-1 eu-central-2 eu-north-1 ap-south-1 ap-southeast-1 ap-southeast-2 ap-northeast-1 ap-northeast-2; do for n in 0 1 2; do echo aws-$n-$r.pooler.supabase.com; done; done); do
             URL="postgresql://postgres.${PROJECT_REF}:${PASS}@${host}:5432/postgres"
             if psql "$URL" -c "select 1" >/dev/null 2>/tmp/psql.err; then
               echo "::add-mask::$URL"; echo "DB_URL=$URL" >> "$GITHUB_ENV"; echo "Conectado via $host"; exit 0
             fi
-            echo "Falhou em $host: $(head -c 300 /tmp/psql.err)"
+            if ! grep -q "not found" /tmp/psql.err; then echo "Falhou em $host: $(head -c 300 /tmp/psql.err)"; fi
           done
           echo "::error::Não consegui conectar ao banco. Confira a senha (SUPABASE_DB_PASSWORD) e se o projeto está ativo."; exit 1
       - name: Mostrar o que será aplicado
