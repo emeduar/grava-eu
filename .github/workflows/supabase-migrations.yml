@@ -39,9 +39,9 @@ jobs:
           PROJECT_REF: ztrxruvxfxzrggvazycm
           POOLER_HOST: ${{ vars.SUPABASE_POOLER_HOST }}
         run: |
-          PASS=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"],safe=""))')
+          PASS=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"].strip(),safe=""))')
           echo "::add-mask::$PASS"
-          HOSTS="${POOLER_HOST:-aws-0-sa-east-1.pooler.supabase.com aws-1-sa-east-1.pooler.supabase.com aws-2-sa-east-1.pooler.supabase.com}"
+          HOSTS="${POOLER_HOST:-aws-0-sa-east-1.pooler.supabase.com}"
           for host in $HOSTS; do
             URL="postgresql://postgres.${PROJECT_REF}:${PASS}@${host}:5432/postgres"
             if psql "$URL" -c "select 1" >/dev/null 2>/tmp/psql.err; then
