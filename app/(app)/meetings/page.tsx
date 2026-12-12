@@ -3,22 +3,24 @@ import Link from "next/link";
 import { MessagesSquare, Upload } from "lucide-react";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
-import { MeetingList } from "@/components/meetings/meeting-list";
+import { MeetingsBrowser } from "@/components/meetings/meetings-browser";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionBoundary } from "@/components/ui/section-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getRecentMeetings } from "@/lib/data/dashboard";
+import { listFolders, listMeetings, listTags } from "@/lib/core/meetings";
+import { hasActiveFilters, readFilterParams, toMeetingFilters, zoneOffset } from "@/lib/meeting-filters";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Conversas" };
 
-export default function MeetingsPage() {
+export default function MeetingsPage(props: PageProps<"/meetings">) {
   return (
     <>
       <PageHeader
         title="Conversas"
-        description="Todas as suas reuniões, ligações e áudios em um só lugar."
+        description="Busque, filtre e organize suas reuniões, ligações e áudios."
         action={
           <Button asChild variant="outline">
             <Link href="/import">
@@ -28,18 +30,26 @@ export default function MeetingsPage() {
         }
       />
       <SectionBoundary label="suas conversas">
-        <Suspense fallback={<Skeleton className="h-72 rounded-2xl" />}>
-          <MeetingsContent />
+        <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
+          <MeetingsContent searchParams={props.searchParams} />
         </Suspense>
       </SectionBoundary>
     </>
   );
 }
 
-async function MeetingsContent() {
+async function MeetingsContent({ searchParams }: { searchParams: PageProps<"/meetings">["searchParams"] }) {
   const user = await getCurrentUser();
-  const meetings = await getRecentMeetings(user, 50);
-  if (meetings.length === 0) {
+  const params = readFilterParams(await searchParams);
+  const sb = await createClient();
+  const [page, folders, tags] = await Promise.all([
+    listMeetings(sb, user.id, toMeetingFilters(params, zoneOffset(user.timezone))),
+    listFolders(sb, user.id),
+    listTags(sb, user.id),
+  ]);
+
+  const isFirstVisit = page.total === 0 && !hasActiveFilters(params) && (params.view ?? "active") === "active";
+  if (isFirstVisit && folders.length === 0) {
     return (
       <EmptyState
         icon={MessagesSquare}
@@ -58,5 +68,6 @@ async function MeetingsContent() {
       />
     );
   }
-  return <MeetingList meetings={meetings} timeZone={user.timezone} />;
+
+  return <MeetingsBrowser page={page} folders={folders} tags={tags} params={params} timeZone={user.timezone} />;
 }

@@ -162,7 +162,7 @@ export function MeetingWorkspace({
             downloadUrl={meeting.downloadUrl}
             onTime={setTime}
           />
-        ) : (
+        ) : meeting.source === "transcript" ? null : (
           <Alert variant="warning">
             <p>
               O envio deste arquivo não terminou. Abra a importação e selecione o mesmo arquivo para continuar de onde

@@ -3,11 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Suspense } from "react";
+import { MeetingOrganizer } from "@/components/meetings/meeting-organizer";
 import { MeetingWorkspace } from "@/components/meetings/meeting-workspace";
 import { Badge } from "@/components/ui/badge";
 import { SectionBoundary } from "@/components/ui/section-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getMeeting, listFolders, listTags } from "@/lib/core/meetings";
+import { createClient } from "@/lib/supabase/server";
 import { getMeetingDetail, type MeetingDetail } from "@/lib/data/meetings";
 import { getMeetingDocuments } from "@/lib/data/documents";
 import { aiConfigStatus } from "@/lib/ai/provider";
@@ -48,11 +51,28 @@ async function MeetingContent({ params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
   const meeting = await getMeetingDetail(user, id);
   if (!meeting) notFound();
-  const docs = await getMeetingDocuments(user, id, meeting.isOwner);
+  const sb = await createClient();
+  const [docs, core, folders, tags] = await Promise.all([
+    getMeetingDocuments(user, id, meeting.isOwner),
+    getMeeting(sb, user.id, id),
+    meeting.isOwner ? listFolders(sb, user.id) : Promise.resolve([]),
+    meeting.isOwner ? listTags(sb, user.id) : Promise.resolve([]),
+  ]);
   const services = { transcription: transcriptionConfigStatus().ready, ai: aiConfigStatus(process.env).configured };
   return (
     <div className="space-y-6">
       <Header meeting={meeting} timeZone={user.timezone} />
+      <MeetingOrganizer
+        meetingId={id}
+        isOwner={meeting.isOwner}
+        hasTranscript={Boolean(docs.transcript)}
+        isFavorite={core.isFavorite}
+        archived={Boolean(core.archivedAt)}
+        folderId={core.folderId}
+        tags={core.tags}
+        allFolders={folders}
+        allTags={tags}
+      />
       <MeetingWorkspace meeting={meeting} docs={docs} services={services} timeZone={user.timezone} />
       <Details meeting={meeting} timeZone={user.timezone} />
     </div>
@@ -69,7 +89,11 @@ function Header({ meeting, timeZone }: { meeting: MeetingDetail; timeZone: strin
     meeting.status === "queued" && meeting.recording?.status === "ready"
       ? { label: "Áudio pronto", tone: "accent" as const }
       : (MEETING_STATUS[meeting.status] ?? { label: meeting.status, tone: "outline" as const });
-  const source = meeting.recording ? SOURCE_LABELS[meeting.recording.source as ImportSource] : null;
+  const source = meeting.recording
+    ? SOURCE_LABELS[meeting.recording.source as ImportSource]
+    : meeting.source === "transcript"
+      ? "Transcrição importada"
+      : null;
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
