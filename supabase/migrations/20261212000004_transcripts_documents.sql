@@ -310,7 +310,7 @@ as $$
   select exists (
     select 1 from public.meetings m
     where m.id = p_meeting and m.deleted_at is null and m.owner_id = (select auth.uid())
-  ) or private.meeting_share_permission(p_meeting) = 'editor';
+  ) or coalesce(private.meeting_share_permission(p_meeting) = 'editor', false);
 $$;
 grant execute on function private.meeting_share_permission(uuid), private.can_read_meeting(uuid),
   private.can_edit_meeting(uuid) to authenticated;
