@@ -70,9 +70,10 @@ function newId() {
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+/** "13/12/2026 19h02" — o banco acrescenta o número da gravação (" - #1"). */
 function defaultTitle() {
   const d = new Date();
-  return `Gravação de ${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às ${d
+  return `${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" })} ${d
     .toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
     .replace(":", "h")}`;
 }
