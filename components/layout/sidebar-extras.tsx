@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
-import { SidebarLink } from "@/components/layout/sidebar-link";
+import { SidebarAdminLink } from "@/components/layout/sidebar-link";
 import { getCurrentUser, initials } from "@/lib/auth/session";
 import { getUsageSummary } from "@/lib/data/dashboard";
 
@@ -8,7 +7,7 @@ import { getUsageSummary } from "@/lib/data/dashboard";
 export async function SidebarAdminItem() {
   const user = await getCurrentUser();
   if (!user.isPlatformAdmin) return null;
-  return <SidebarLink href="/admin" label="Administração" icon={ShieldCheck} />;
+  return <SidebarAdminLink />;
 }
 
 /** Rodapé do menu: consumo do plano e a pessoa logada. */
