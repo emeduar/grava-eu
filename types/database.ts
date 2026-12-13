@@ -213,6 +213,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"meeting_locations": {
+                  Row: {
+                    "accuracy_m": number | null,"captured_at": string,"city": string | null,"created_at": string,"label": string | null,"lat": number,"lng": number,"meeting_id": string,"owner_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accuracy_m"?: number | null,"captured_at"?: string,"city"?: string | null,"created_at"?: string,"label"?: string | null,"lat": number,"lng": number,"meeting_id": string,"owner_id": string
+                  }
+                  Update: {
+                    "accuracy_m"?: number | null,"captured_at"?: string,"city"?: string | null,"created_at"?: string,"label"?: string | null,"lat"?: number,"lng"?: number,"meeting_id"?: string,"owner_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meeting_locations_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: true
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"meeting_minutes": {
                   Row: {
                     "approved_at": string | null,"approved_by": string | null,"approved_version": number | null,"created_at": string,"current_version": number,"footer_text": string | null,"header_text": string | null,"id": string,"is_test": boolean,"meeting_id": string,"needs_review": boolean,"number": string,"organization_id": string,"status": Database["public"]['Enums']["minutes_status"],"template": string,"updated_at": string
@@ -332,26 +352,6 @@ isOneToOne: false
       columns: ["tag_id"]
 isOneToOne: false
       referencedRelation: "tags"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"meeting_locations": {
-                  Row: {
-                    "accuracy_m": number | null,"captured_at": string,"city": string | null,"created_at": string,"label": string | null,"lat": number,"lng": number,"meeting_id": string,"owner_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "accuracy_m"?: number | null,"captured_at"?: string,"city"?: string | null,"created_at"?: string,"label"?: string | null,"lat": number,"lng": number,"meeting_id": string,"owner_id": string
-                  }
-                  Update: {
-                    "accuracy_m"?: number | null,"captured_at"?: string,"city"?: string | null,"created_at"?: string,"label"?: string | null,"lat"?: number,"lng"?: number,"meeting_id"?: string,"owner_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "meeting_locations_meeting_id_fkey"
-      columns: ["meeting_id"]
-isOneToOne: true
-      referencedRelation: "meetings"
       referencedColumns: ["id"]
     }
                   ]
@@ -893,10 +893,7 @@ isOneToOne: false
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_search"?: string }; Returns: Json
                            },
 "admin_overview":
-{ Args: never; Returns: Json
-                           },
-"reserve_realtime_token":
-{ Args: never; Returns: boolean
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "approve_minutes":
 { Args: { "p_minutes": string }; Returns: number
@@ -990,6 +987,9 @@ isOneToOne: false
                            },
 "request_analysis":
 { Args: { "p_meeting": string,"p_template"?: string }; Returns: string
+                           },
+"reserve_realtime_token":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "restore_minutes_version":
 { Args: { "p_minutes": string,"p_version": number }; Returns: number
