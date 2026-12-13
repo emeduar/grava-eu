@@ -13,7 +13,12 @@ export const profileSchema = z.object({
   phone: optional(30).refine((v) => v === null || /^[+\d\s()-]{8,30}$/.test(v), "Telefone inválido."),
   company: optional(120),
   jobTitle: optional(120),
-  city: optional(120),
+  city: z
+    .string()
+    .trim()
+    .max(120, "Máximo de 120 caracteres.")
+    .optional()
+    .transform((v) => (v ? v : null)),
 });
 
 export type ProfileFormInput = z.input<typeof profileSchema>;
