@@ -104,6 +104,17 @@ test.describe("organização, API e MCP", () => {
     await expect(page.getByRole("link", { name: "Reunião do contrato" })).toBeVisible();
     await expect(page.getByText("Contrato", { exact: true }).first()).toBeVisible();
     await shot(page, "02-conversas-pasta-etiqueta");
+    if ((page.viewportSize()?.width ?? 0) >= 768) {
+      // Menu lateral renovado (computador): busca, Gravar, grupos e consumo do plano
+      const menu = page.locator("aside[data-collapsed]");
+      await expect(menu.getByRole("searchbox", { name: "Buscar nas conversas" })).toBeVisible();
+      await expect(menu.getByText("Trabalho")).toBeVisible();
+      await expect(menu.getByRole("progressbar", { name: "Minutos de transcrição usados" })).toBeVisible();
+      await page.screenshot({ path: path.join(PRINTS, "06-menu-lateral.png") });
+      await menu.getByRole("searchbox", { name: "Buscar nas conversas" }).fill("contrato");
+      await menu.getByRole("searchbox", { name: "Buscar nas conversas" }).press("Enter");
+      await expect(page).toHaveURL(/\/meetings\?q=contrato/);
+    }
 
     // 5) Exportação em lote (.zip)
     await page.goto("/meetings");
