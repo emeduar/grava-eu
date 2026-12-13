@@ -10,10 +10,10 @@
 
 :root {
   /* Paleta da marca */
-  --brand-petroleo: #143d32;
-  --brand-profundo: #0c2820;
-  --brand-limao: #c4fc8d;
-  --brand-gelo: #f7f8f5;
+  --brand-petroleo: #ED621D;
+  --brand-profundo: #3B1A0A;
+  --brand-limao: #EFA323;
+  --brand-gelo: #FBF8F5;
   --brand-branco: #ffffff;
   --brand-grafite: #202421;
   --brand-cinza: #8b938d;
@@ -31,7 +31,7 @@
   --primary-foreground: var(--brand-branco);
   --accent: var(--brand-limao);
   --accent-foreground: var(--brand-profundo);
-  --secondary: #eaede7;
+  --secondary: #F6EBE1;
   --secondary-foreground: var(--brand-petroleo);
   --muted: #eef0eb;
   --muted-foreground: #5b635e;
@@ -52,7 +52,7 @@
 }
 
 .dark {
-  --background: #0a1f19;
+  --background: #1E120B;
   --foreground: var(--brand-gelo);
   --card: #102d25;
   --card-foreground: var(--brand-gelo);
@@ -62,7 +62,7 @@
   --primary-foreground: var(--brand-profundo);
   --accent: var(--brand-limao);
   --accent-foreground: var(--brand-profundo);
-  --secondary: #173d33;
+  --secondary: #3A2414;
   --secondary-foreground: var(--brand-gelo);
   --muted: #143a30;
   --muted-foreground: #a9b3ac;

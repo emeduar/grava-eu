@@ -9,7 +9,7 @@ export function GET() {
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Grava Eu — API</title>
 <link rel="stylesheet" href="${SWAGGER}/swagger-ui.css" />
-<style>body{margin:0;background:#F7F8F5}.topbar{display:none}.gv-head{background:#143D32;color:#fff;padding:16px 24px;font:600 18px system-ui}</style>
+<style>body{margin:0;background:#FBF8F5}.topbar{display:none}.gv-head{background:#ED621D;color:#fff;padding:16px 24px;font:600 18px system-ui}</style>
 </head>
 <body>
 <div class="gv-head">Grava Eu — API REST e MCP</div>
