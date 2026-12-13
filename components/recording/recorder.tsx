@@ -1,5 +1,6 @@
 "use client";
 
+import { startLiveTranscription, type LiveSession } from "@/lib/realtime/deepgram-live";
 import {
   Bookmark,
   CloudOff,
@@ -83,12 +84,15 @@ export function Recorder({
   userId,
   maxDurationSeconds,
   saveLocation = false,
+  liveTranscription = false,
 }: {
   organizationId: string | null;
   userId: string;
   maxDurationSeconds: number;
   /** Pedir a localização ao começar (preferência do Perfil). */
   saveLocation?: boolean;
+  /** Mostrar o texto ao vivo enquanto grava (só com a chave do Deepgram no servidor). */
+  liveTranscription?: boolean;
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [consent, setConsent] = useState(false);
@@ -123,10 +127,18 @@ export function Recorder({
   const silenceSinceRef = useRef<number | null>(null);
   const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
   const cancelledRef = useRef(false);
+  const liveRef = useRef<LiveSession | null>(null);
+  const [liveOn, setLiveOn] = useState(liveTranscription);
+  const [live, setLive] = useState<{ status: "off" | "connecting" | "live" | "error" | "closed"; text: string }>({
+    status: "off",
+    text: "",
+  });
 
   const cleanupMedia = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     if (tickRef.current) window.clearInterval(tickRef.current);
+    liveRef.current?.stop();
+    liveRef.current = null;
     streamRef.current?.getTracks().forEach((t) => t.stop());
     audioCtxRef.current?.close().catch(() => {});
     wakeLockRef.current?.release().catch(() => {});
@@ -380,11 +392,32 @@ export function Recorder({
       }, 1000);
 
       rec.start(TIMESLICE_MS);
+      if (liveTranscription && liveOn) startLive(stream);
     } catch (err) {
       cleanupMedia();
       setPhase("idle");
       setError(micErrorMessage(err));
     }
+  }
+
+  /** Texto ao vivo: se falhar, a gravação segue normal (a transcrição completa vem depois). */
+  function startLive(stream: MediaStream) {
+    setLive({ status: "connecting", text: "" });
+    startLiveTranscription({
+      stream,
+      getToken: async () => {
+        const res = await fetch("/api/realtime/token", { method: "POST" });
+        if (!res.ok) throw new Error("token");
+        return ((await res.json()) as { token: string }).token;
+      },
+      onText: (text) => setLive((l) => ({ ...l, text })),
+      onStatus: (status) => setLive((l) => ({ ...l, status })),
+    })
+      .then((s) => {
+        if (streamRef.current === stream) liveRef.current = s;
+        else s.stop();
+      })
+      .catch(() => setLive((l) => ({ ...l, status: "error" })));
   }
 
   /** Pede a posição ao navegador (só com a preferência ligada) e guarda junto da gravação. */
@@ -416,10 +449,12 @@ export function Recorder({
 
   function pause() {
     recorderRef.current?.pause();
+    liveRef.current?.pause();
     setPhase("paused");
   }
   function resume() {
     recorderRef.current?.resume();
+    liveRef.current?.resume();
     setPhase("recording");
   }
   function stop() {
@@ -449,6 +484,7 @@ export function Recorder({
     setTitle("");
     setUploadError(null);
     setLevels(Array(BAR_COUNT).fill(0.08));
+    setLive({ status: "off", text: "" });
     setPhase("idle");
     setPendingRefresh((n) => n + 1);
   }
@@ -616,6 +652,29 @@ export function Recorder({
           <p>{warning}</p>
         </Alert>
       ) : null}
+      {active && live.status !== "off" ? (
+        <section aria-label="Transcrição ao vivo" className="bg-card space-y-2 rounded-2xl border p-4">
+          <p className="text-muted-foreground flex items-center gap-2 text-[13px] font-medium">
+            <span
+              className={cn(
+                "size-2 rounded-full",
+                live.status === "live" ? "bg-record animate-pulse" : live.status === "error" ? "bg-amber-500" : "bg-muted-foreground",
+              )}
+              aria-hidden
+            />
+            {live.status === "connecting"
+              ? "Ligando o texto ao vivo…"
+              : live.status === "live"
+                ? "Texto ao vivo (prévia; a transcrição completa sai depois)"
+                : live.status === "error"
+                  ? "O texto ao vivo parou. A gravação continua normalmente."
+                  : "Texto ao vivo encerrado."}
+          </p>
+          <p className="max-h-48 overflow-y-auto text-[15px] leading-relaxed" aria-live="polite">
+            {live.text || <span className="text-muted-foreground">Comece a falar…</span>}
+          </p>
+        </section>
+      ) : null}
       {active && place !== "off" ? (
         <p className="text-muted-foreground flex items-center justify-center gap-1.5 text-[13px]" aria-live="polite">
           <MapPin className="size-3.5" aria-hidden />
@@ -673,6 +732,17 @@ export function Recorder({
             />
             <span>Informei os participantes e tenho autorização para gravar esta conversa.</span>
           </label>
+          {liveTranscription ? (
+            <label className="flex items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                checked={liveOn}
+                onChange={(e) => setLiveOn(e.target.checked)}
+                className="accent-primary mt-0.5 size-4 shrink-0"
+              />
+              <span>Mostrar o texto ao vivo enquanto gravo (prévia; a transcrição completa sai depois).</span>
+            </label>
+          ) : null}
           <p className="text-muted-foreground text-xs">
             No iPhone, mantenha o Grava Eu aberto e a tela ligada durante a gravação. Se algo interromper, o que já foi
             gravado fica salvo.

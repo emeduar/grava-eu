@@ -38,6 +38,7 @@ async function RecorderLoader() {
       userId={user.id}
       maxDurationSeconds={limits.maxDurationSeconds}
       saveLocation={saveLocation}
+      liveTranscription={Boolean(process.env.DEEPGRAM_API_KEY?.trim())}
     />
   );
 }
