@@ -23,6 +23,22 @@ export const extractAudioTask = task({
     }
     const status = await executeJob(admin, job);
     logger.info("Job concluído", { jobId: job.id, status });
+    // Encadeia a próxima etapa (transcrever → resumir) na hora, sem esperar a varredura de 1 minuto.
+    if (status === "succeeded") {
+      const { data: next } = await admin
+        .from("processing_jobs")
+        .select("id")
+        .eq("meeting_id", job.meeting_id)
+        .eq("status", "queued")
+        .in("kind", supportedKinds());
+      for (const n of next ?? []) {
+        await tasks.trigger<typeof extractAudioTask>(
+          "extract-audio",
+          { jobId: n.id },
+          { idempotencyKey: `extract-audio:${n.id}:chain` },
+        );
+      }
+    }
     return { status };
   },
 });

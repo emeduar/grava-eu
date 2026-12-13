@@ -11,6 +11,8 @@ describe("transcrição ao vivo", () => {
     expect(u.searchParams.get("language")).toBe("pt-BR");
     expect(u.searchParams.get("model")).toBe("nova-3");
     expect(u.searchParams.get("interim_results")).toBe("true");
+    expect(u.searchParams.get("encoding")).toBe("linear16");
+    expect(u.searchParams.get("sample_rate")).toBe("16000");
   });
 
   it("lê só os resultados com texto", () => {
@@ -51,24 +53,32 @@ describe("transcrição ao vivo", () => {
         this.readyState = 3;
       }
     }
-    class FakeRecorder {
-      static isTypeSupported = () => true;
-      state = "inactive";
-      ondataavailable?: (e: { data: Blob }) => void;
-      start() {
-        this.state = "recording";
-      }
-      stop() {
-        this.state = "inactive";
-      }
-      pause() {
-        this.state = "paused";
-      }
+    const processors: { onaudioprocess?: (e: unknown) => void }[] = [];
+    const node = () => ({ connect() {}, disconnect() {} });
+    class FakeAudioContext {
+      sampleRate = 48000;
+      state = "running";
+      destination = {};
       resume() {
-        this.state = "recording";
+        return Promise.resolve();
+      }
+      close() {
+        this.state = "closed";
+        return Promise.resolve();
+      }
+      createMediaStreamSource() {
+        return node();
+      }
+      createGain() {
+        return { ...node(), gain: { value: 1 } };
+      }
+      createScriptProcessor() {
+        const p = { ...node(), onaudioprocess: undefined as undefined | ((e: unknown) => void) };
+        processors.push(p);
+        return p;
       }
     }
-    vi.stubGlobal("MediaRecorder", FakeRecorder);
+    vi.stubGlobal("AudioContext", FakeAudioContext);
     const texts: string[] = [];
     const statuses: string[] = [];
     const session = await startLiveTranscription({
@@ -82,6 +92,9 @@ describe("transcrição ao vivo", () => {
     expect(ws.protocols).toEqual(["bearer", "tok-123"]);
     ws.readyState = 1;
     ws.onopen?.();
+    // 4800 amostras a 48 kHz viram 1600 amostras PCM de 16 bits (3200 bytes) a 16 kHz.
+    processors[0]!.onaudioprocess?.({ inputBuffer: { getChannelData: () => new Float32Array(4800).fill(0.5) } });
+    expect((ws.sent[0] as ArrayBuffer).byteLength).toBe(3200);
     ws.onmessage?.({ data: results("Bom", false) });
     ws.onmessage?.({ data: results("Bom dia.", true) });
     ws.onmessage?.({ data: results("Pauta", false) });

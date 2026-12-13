@@ -290,9 +290,12 @@ export function Recorder({
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           deviceId: deviceId ? { exact: deviceId } : undefined,
-          echoCancellation: true,
-          noiseSuppression: true,
+          // Gravação de reunião: sem "limpeza" agressiva do navegador, que deixa a voz abafada e cortada.
+          echoCancellation: false,
+          noiseSuppression: false,
           autoGainControl: true,
+          channelCount: { ideal: 1 },
+          sampleRate: { ideal: 48000 },
         },
       });
       streamRef.current = stream;
@@ -300,7 +303,7 @@ export function Recorder({
       requestPersistentStorage();
 
       const mime = pickMimeType();
-      const rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 64000 });
+      const rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 128000 });
       recorderRef.current = rec;
       cancelledRef.current = false;
       seqRef.current = 0;
