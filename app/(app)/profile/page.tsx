@@ -44,6 +44,18 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
 
+        <Card>
+          <CardHeader>
+            <CardTitle>Senha</CardTitle>
+            <CardDescription>Troque a senha usada para entrar com e-mail e senha.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline">
+              <Link href="/reset-password">Trocar senha</Link>
+            </Button>
+          </CardContent>
+        </Card>
+
         <Suspense fallback={null}>
           <AdminCard />
         </Suspense>
