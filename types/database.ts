@@ -896,7 +896,7 @@ isOneToOne: false
 { Args: never; Returns: Json
                            },
 "reserve_realtime_token":
-{ Args: { "p_organization_id"?: string }; Returns: boolean
+{ Args: never; Returns: boolean
                            },
 "approve_minutes":
 { Args: { "p_minutes": string }; Returns: number

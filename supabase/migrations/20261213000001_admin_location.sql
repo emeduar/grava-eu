@@ -182,7 +182,7 @@ grant execute on function public.admin_list_users(text, integer, integer) to aut
 -- Texto ao vivo: reserva atômica de token (1 a cada 15 s, até 40 por dia).
 -- Confere e registra na mesma transação, com trava por usuário.
 -- ---------------------------------------------------------------------------
-create or replace function public.reserve_realtime_token(p_organization_id uuid default null)
+create or replace function public.reserve_realtime_token()
 returns boolean
 language plpgsql
 security definer
@@ -203,10 +203,11 @@ begin
   if v_count >= 40 or (v_last is not null and v_last > now() - interval '15 seconds') then
     return false;
   end if;
+  -- A organização vem do próprio perfil (não do pedido), para não gravar registro em organização alheia.
   insert into public.audit_logs (organization_id, user_id, action)
-  values (p_organization_id, v_uid, 'realtime.token_issued');
+  values ((select default_organization_id from public.profiles where id = v_uid), v_uid, 'realtime.token_issued');
   return true;
 end;
 $$;
-revoke execute on function public.reserve_realtime_token(uuid) from public, anon;
-grant execute on function public.reserve_realtime_token(uuid) to authenticated;
+revoke execute on function public.reserve_realtime_token() from public, anon;
+grant execute on function public.reserve_realtime_token() to authenticated;

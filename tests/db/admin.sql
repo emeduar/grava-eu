@@ -67,8 +67,8 @@ end $$;
 -- Texto ao vivo: 1 token a cada 15 s
 do $$
 begin
-  if not public.reserve_realtime_token(null) then raise exception 'primeiro token negado'; end if;
-  if public.reserve_realtime_token(null) then raise exception 'segundo token em menos de 15 s liberado'; end if;
+  if not public.reserve_realtime_token() then raise exception 'primeiro token negado'; end if;
+  if public.reserve_realtime_token() then raise exception 'segundo token em menos de 15 s liberado'; end if;
   raise notice 'OK: limite do texto ao vivo';
 end $$;
 

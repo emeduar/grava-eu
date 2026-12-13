@@ -24,9 +24,7 @@ export async function POST() {
 
   // Ritmo: 1 token a cada 15 s e até 40 por dia. Reserva atômica no banco ANTES de pedir ao Deepgram;
   // se o banco falhar, nega (não libera sem conferir).
-  const { data: allowed, error: reserveError } = await sb.rpc("reserve_realtime_token", {
-    p_organization_id: user.organizationId ?? undefined,
-  });
+  const { data: allowed, error: reserveError } = await sb.rpc("reserve_realtime_token");
   if (reserveError) return NextResponse.json({ error: { code: "unavailable" } }, { status: 503 });
   if (!allowed) return NextResponse.json({ error: { code: "rate_limited" } }, { status: 429 });
 
