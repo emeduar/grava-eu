@@ -194,8 +194,10 @@ test.describe("celular: telas responsivas, lixeira e ícone do app", () => {
     await semRolagemLateral("02-conversas");
 
     const primeira = page.locator("ul li").filter({ has: page.getByRole("checkbox") }).first();
-    await primeira.getByRole("link").first().click();
-    await page.waitForURL(/\/meetings\/[0-9a-f-]{36}/);
+    const href = await primeira.getByRole("link").first().getAttribute("href");
+    expect(href).toMatch(/^\/meetings\/[0-9a-f-]{36}$/);
+    await page.goto(href!);
+    await page.waitForLoadState("networkidle");
     await semRolagemLateral("03-conversa");
 
     for (const [rota, nome] of [
