@@ -509,6 +509,26 @@ export async function purgeMeetings(sb: Sb, ids: string[]): Promise<number> {
   return Number(count ?? 0);
 }
 
+/** Esvazia a lixeira do usuário: apaga para sempre tudo o que está nela. */
+export async function emptyTrash(sb: Sb, userId: string): Promise<number> {
+  let total = 0;
+  for (let round = 0; round < 50; round++) {
+    const { data, error } = await sb
+      .from("meetings")
+      .select("id")
+      .eq("owner_id", userId)
+      .not("deleted_at", "is", null)
+      .limit(200);
+    if (error) throw dbError(error);
+    const ids = (data ?? []).map((m) => m.id);
+    if (!ids.length) break;
+    const n = await purgeMeetings(sb, ids);
+    total += n;
+    if (n === 0) break;
+  }
+  return total;
+}
+
 // ---------------------------------------------------------------------------
 // Pastas e etiquetas
 // ---------------------------------------------------------------------------

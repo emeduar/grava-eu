@@ -173,3 +173,77 @@ test.describe("organização, API e MCP", () => {
     expect(JSON.stringify(call.result.content)).toContain("Reunião do contrato");
   });
 });
+
+test.describe("celular: telas responsivas, lixeira e ícone do app", () => {
+  test.describe.configure({ timeout: 180_000 });
+
+  test("telas cabem na largura do celular, apaga, esvazia a lixeira e tem ícone para a tela inicial", async ({ page }, info) => {
+    test.skip(info.project.name !== "mobile", "roda só no celular");
+    const email = seedUser();
+    await login(page, email);
+
+    const semRolagemLateral = async (nome: string) => {
+      const sobra = await page.evaluate(() => {
+        // Também mede o conteúdo de dentro: um bloco pode passar da tela mesmo sem a página rolar.
+        const larguras = [document.documentElement.scrollWidth, document.body.scrollWidth];
+        for (const el of document.querySelectorAll("main, main section, main form, main ul")) {
+          larguras.push(Math.ceil(el.getBoundingClientRect().right));
+        }
+        return Math.max(...larguras) - window.innerWidth;
+      });
+      expect(sobra, `${nome} rola para o lado em ${sobra}px`).toBeLessThanOrEqual(1);
+      await shot(page, `celular-${nome}`);
+    };
+
+    await semRolagemLateral("01-inicio");
+    await page.goto("/meetings");
+    await expect(page.getByRole("heading", { name: "Conversas" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Mandar “.+” para a lixeira$/ }).first()).toBeVisible();
+    await semRolagemLateral("02-conversas");
+
+    const primeira = page.locator("ul li").filter({ has: page.getByRole("checkbox") }).first();
+    const href = await primeira.getByRole("link").first().getAttribute("href");
+    expect(href).toMatch(/^\/meetings\/[0-9a-f-]{36}$/);
+    await page.goto(href!);
+    await page.waitForLoadState("networkidle");
+    await semRolagemLateral("03-conversa");
+
+    for (const [rota, nome] of [
+      ["/import", "04-importar"],
+      ["/recording", "05-gravar"],
+      ["/profile", "06-perfil"],
+    ] as const) {
+      await page.goto(rota);
+      await page.waitForLoadState("networkidle");
+      await semRolagemLateral(nome);
+    }
+
+    // Apagar uma conversa pelo botão da própria linha e esvaziar a lixeira
+    await page.goto("/meetings");
+    // A lista chega depois do "esqueleto": espera aparecer antes de clicar.
+    await expect(page.getByRole("button", { name: /^Mandar “.+” para a lixeira$/ }).first()).toBeVisible();
+    await page.getByRole("button", { name: /^Mandar “.+” para a lixeira$/ }).first().click();
+    await expect(page.getByText(/Conversa enviada para a lixeira/)).toBeVisible();
+    await page.goto("/meetings?view=trash");
+    await expect(page.getByRole("button", { name: "Esvaziar lixeira" })).toBeVisible();
+    await semRolagemLateral("07-lixeira");
+    await page.getByRole("button", { name: "Esvaziar lixeira" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Esvaziar lixeira" }).click();
+    await expect(page.getByText(/Lixeira esvaziada: 1 conversa excluída para sempre/)).toBeVisible();
+    await expect(page.getByText("A lixeira está vazia")).toBeVisible();
+
+    // Ícone do app ao "Adicionar à tela inicial"
+    const manifestHref = await page.locator('link[rel="manifest"]').getAttribute("href");
+    expect(manifestHref).toBeTruthy();
+    const manifest = await (await page.request.get(manifestHref!)).json();
+    expect(manifest.name).toBe("Grava Eu");
+    for (const icon of manifest.icons as { src: string }[]) {
+      const res = await page.request.get(icon.src);
+      expect(res.status(), icon.src).toBe(200);
+      expect(res.headers()["content-type"]).toContain("image/png");
+    }
+    const apple = await page.locator('link[rel="apple-touch-icon"]').first().getAttribute("href");
+    expect(apple).toBeTruthy();
+    expect((await page.request.get(apple!)).status()).toBe(200);
+  });
+});
