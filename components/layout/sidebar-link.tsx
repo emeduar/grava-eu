@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { LucideIcon } from "lucide-react";
+import { ShieldCheck, type LucideIcon } from "lucide-react";
 import { Suspense } from "react";
 import { useSidebarCollapsed } from "@/components/layout/sidebar-state";
 import { isActivePath } from "@/lib/navigation";
@@ -17,6 +17,11 @@ export function SidebarLink(props: Props) {
       <SidebarLinkWithPath {...props} />
     </Suspense>
   );
+}
+
+/** Item "Administração". Fica aqui (lado do navegador) porque um ícone é uma função e não pode vir pronto do servidor. */
+export function SidebarAdminLink() {
+  return <SidebarLink href="/admin" label="Administração" icon={ShieldCheck} />;
 }
 
 function SidebarLinkWithPath(props: Props) {
