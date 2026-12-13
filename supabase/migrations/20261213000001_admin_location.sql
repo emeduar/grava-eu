@@ -177,3 +177,36 @@ end;
 $$;
 revoke all on function public.admin_list_users(text, integer, integer) from public, anon;
 grant execute on function public.admin_list_users(text, integer, integer) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Texto ao vivo: reserva atômica de token (1 a cada 15 s, até 40 por dia).
+-- Confere e registra na mesma transação, com trava por usuário.
+-- ---------------------------------------------------------------------------
+create or replace function public.reserve_realtime_token(p_organization_id uuid default null)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_last timestamptz;
+  v_count int;
+begin
+  if v_uid is null then
+    raise exception 'unauthorized' using errcode = '42501';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('realtime:' || v_uid::text, 0));
+  select max(created_at), count(*) into v_last, v_count
+  from public.audit_logs
+  where user_id = v_uid and action = 'realtime.token_issued' and created_at > now() - interval '1 day';
+  if v_count >= 40 or (v_last is not null and v_last > now() - interval '15 seconds') then
+    return false;
+  end if;
+  insert into public.audit_logs (organization_id, user_id, action)
+  values (p_organization_id, v_uid, 'realtime.token_issued');
+  return true;
+end;
+$$;
+revoke execute on function public.reserve_realtime_token(uuid) from public, anon;
+grant execute on function public.reserve_realtime_token(uuid) to authenticated;

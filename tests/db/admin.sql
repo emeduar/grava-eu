@@ -64,6 +64,14 @@ begin
   raise notice 'OK: localização só para o dono';
 end $$;
 
+-- Texto ao vivo: 1 token a cada 15 s
+do $$
+begin
+  if not public.reserve_realtime_token(null) then raise exception 'primeiro token negado'; end if;
+  if public.reserve_realtime_token(null) then raise exception 'segundo token em menos de 15 s liberado'; end if;
+  raise notice 'OK: limite do texto ao vivo';
+end $$;
+
 -- Admin vê números e a lista, com cidade da última gravação
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 do $$
