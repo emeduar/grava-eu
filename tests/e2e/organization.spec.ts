@@ -191,6 +191,7 @@ test.describe("celular: telas responsivas, lixeira e ícone do app", () => {
     await semRolagemLateral("01-inicio");
     await page.goto("/meetings");
     await expect(page.getByRole("heading", { name: "Conversas" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Mandar “.+” para a lixeira$/ }).first()).toBeVisible();
     await semRolagemLateral("02-conversas");
 
     const primeira = page.locator("ul li").filter({ has: page.getByRole("checkbox") }).first();
@@ -212,8 +213,8 @@ test.describe("celular: telas responsivas, lixeira e ícone do app", () => {
 
     // Apagar uma conversa pelo botão da própria linha e esvaziar a lixeira
     await page.goto("/meetings");
-    const total = await page.locator("ul li").filter({ has: page.getByRole("checkbox") }).count();
-    expect(total).toBeGreaterThan(0);
+    // A lista chega depois do "esqueleto": espera aparecer antes de clicar.
+    await expect(page.getByRole("button", { name: /^Mandar “.+” para a lixeira$/ }).first()).toBeVisible();
     await page.getByRole("button", { name: /^Mandar “.+” para a lixeira$/ }).first().click();
     await expect(page.getByText(/Conversa enviada para a lixeira/)).toBeVisible();
     await page.goto("/meetings?view=trash");
