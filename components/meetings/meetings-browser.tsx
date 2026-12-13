@@ -137,9 +137,9 @@ export function MeetingsBrowser({ page, folders, tags, params, timeZone }: Props
   const folderName = (id: string | null) => folders.find((f) => f.id === id)?.name ?? null;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
       {/* --------------------------- Barra lateral --------------------------- */}
-      <aside className="space-y-6" aria-label="Organização">
+      <aside className="min-w-0 space-y-6" aria-label="Organização">
         <nav aria-label="Visões" className="flex gap-1 overflow-x-auto lg:flex-col">
           {VIEWS.map((v) => (
             <Link
@@ -170,7 +170,7 @@ export function MeetingsBrowser({ page, folders, tags, params, timeZone }: Props
             go({ q: q.trim() || null, sort: null });
           }}
         >
-          <div className="relative flex-1">
+          <div className="relative min-w-0 flex-1">
             <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden />
             <Input
               value={q}
@@ -210,13 +210,13 @@ export function MeetingsBrowser({ page, folders, tags, params, timeZone }: Props
             {params.q ? <option value="relevance">Mais relevantes</option> : null}
           </Select>
           <ParticipantFilter value={params.person ?? ""} onApply={(v) => go({ person: v || null })} />
-          <label className="col-span-1 flex items-center gap-2 text-[13px]">
+          <label className="col-span-1 flex min-w-0 items-center gap-2 text-[13px]">
             <span className="text-muted-foreground shrink-0">De</span>
-            <Input type="date" value={params.from ?? ""} onChange={(e) => go({ from: e.target.value || null })} aria-label="Data inicial" />
+            <Input className="min-w-0" type="date" value={params.from ?? ""} onChange={(e) => go({ from: e.target.value || null })} aria-label="Data inicial" />
           </label>
-          <label className="col-span-1 flex items-center gap-2 text-[13px]">
+          <label className="col-span-1 flex min-w-0 items-center gap-2 text-[13px]">
             <span className="text-muted-foreground shrink-0">Até</span>
-            <Input type="date" value={params.to ?? ""} onChange={(e) => go({ to: e.target.value || null })} aria-label="Data final" />
+            <Input className="min-w-0" type="date" value={params.to ?? ""} onChange={(e) => go({ to: e.target.value || null })} aria-label="Data final" />
           </label>
           {hasActiveFilters(params) ? (
             <Button variant="ghost" className="col-span-2 justify-self-start" asChild>

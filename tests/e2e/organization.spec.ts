@@ -183,7 +183,14 @@ test.describe("celular: telas responsivas, lixeira e ícone do app", () => {
     await login(page, email);
 
     const semRolagemLateral = async (nome: string) => {
-      const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      const sobra = await page.evaluate(() => {
+        // Também mede o conteúdo de dentro: um bloco pode passar da tela mesmo sem a página rolar.
+        const larguras = [document.documentElement.scrollWidth, document.body.scrollWidth];
+        for (const el of document.querySelectorAll("main, main section, main form, main ul")) {
+          larguras.push(Math.ceil(el.getBoundingClientRect().right));
+        }
+        return Math.max(...larguras) - window.innerWidth;
+      });
       expect(sobra, `${nome} rola para o lado em ${sobra}px`).toBeLessThanOrEqual(1);
       await shot(page, `celular-${nome}`);
     };
