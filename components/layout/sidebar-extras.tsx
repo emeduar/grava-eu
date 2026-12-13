@@ -22,10 +22,10 @@ export async function SidebarFooter() {
   return (
     <>
       {usage ? (
-        <Link href="/dashboard" className="block rounded-xl bg-white/5 p-3 hover:bg-white/10">
+        <Link href="/dashboard" className="block rounded-xl bg-white/15 p-3 hover:bg-white/10">
           <span className="flex items-center justify-between text-xs">
             <span className="font-medium">{usage.planName}</span>
-            <span className="text-white/60">
+            <span className="text-white/80">
               {used.toLocaleString("pt-BR")} de {limit.toLocaleString("pt-BR")} min
             </span>
           </span>
@@ -37,12 +37,12 @@ export async function SidebarFooter() {
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <span className={pct >= 90 ? "bg-record block h-full" : "bg-accent block h-full"} style={{ width: `${pct}%` }} />
+            <span className={pct >= 90 ? "bg-record block h-full" : "block h-full bg-white"} style={{ width: `${pct}%` }} />
           </span>
         </Link>
       ) : null}
-      <Link href="/profile" className="flex items-center gap-3 rounded-xl p-2 hover:bg-white/5">
-        <span className="bg-accent text-accent-foreground grid size-9 shrink-0 place-items-center overflow-hidden rounded-full text-[13px] font-semibold">
+      <Link href="/profile" className="flex items-center gap-3 rounded-xl p-2 hover:bg-white/15">
+        <span className="grid size-9 bg-white text-primary shrink-0 place-items-center overflow-hidden rounded-full text-[13px] font-semibold">
           {user.avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={user.avatarUrl} alt="" className="size-full object-cover" referrerPolicy="no-referrer" />

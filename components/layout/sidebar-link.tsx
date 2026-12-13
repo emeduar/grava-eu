@@ -39,11 +39,11 @@ function SidebarLinkView({ href, label, icon: Icon, pathname }: Props & { pathna
       className={cn(
         "group relative flex h-10 items-center gap-3 rounded-xl text-sm font-medium transition-colors",
         collapsed ? "justify-center" : "px-3",
-        active ? "bg-white/10 text-white" : "text-white/65 hover:bg-white/5 hover:text-white",
+        active ? "bg-white/20 text-white" : "text-white/85 hover:bg-white/10 hover:text-white",
       )}
     >
-      {active ? <span className="bg-accent absolute top-2 bottom-2 left-0 w-1 rounded-full" aria-hidden /> : null}
-      <Icon className={cn("size-[18px] shrink-0", active && "text-accent")} aria-hidden />
+      {active ? <span className="absolute top-2 bottom-2 left-0 w-1 rounded-full bg-white" aria-hidden /> : null}
+      <Icon className={cn("size-[18px] shrink-0", active && "text-white")} aria-hidden />
       {!collapsed ? label : <span className="sr-only">{label}</span>}
     </Link>
   );
