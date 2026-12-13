@@ -335,6 +335,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"meeting_locations": {
+                  Row: {
+                    "accuracy_m": number | null,"captured_at": string,"city": string | null,"created_at": string,"label": string | null,"lat": number,"lng": number,"meeting_id": string,"owner_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accuracy_m"?: number | null,"captured_at"?: string,"city"?: string | null,"created_at"?: string,"label"?: string | null,"lat": number,"lng": number,"meeting_id": string,"owner_id": string
+                  }
+                  Update: {
+                    "accuracy_m"?: number | null,"captured_at"?: string,"city"?: string | null,"created_at"?: string,"label"?: string | null,"lat"?: number,"lng"?: number,"meeting_id"?: string,"owner_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meeting_locations_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: true
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"meetings": {
                   Row: {
                     "archived_at": string | null,"created_at": string,"deleted_at": string | null,"duration_seconds": number | null,"folder_id": string | null,"id": string,"is_favorite": boolean,"organization_id": string,"owner_id": string,"source": Database["public"]['Enums']["meeting_source"],"started_at": string | null,"status": Database["public"]['Enums']["meeting_status"],"title": string,"updated_at": string

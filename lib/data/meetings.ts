@@ -45,6 +45,8 @@ export type MeetingDetail = {
   downloadUrl: string | null;
   notes: MeetingNote[];
   jobs: MeetingJob[];
+  /** Onde foi gravada (só para o dono; tabela protegida por RLS). */
+  location: { lat: number; lng: number; accuracy: number | null; label: string | null; city: string | null } | null;
 };
 
 const URL_TTL = 60 * 60;
@@ -61,7 +63,8 @@ export async function getMeetingDetail(user: CurrentUser, id: string): Promise<M
     .maybeSingle();
   if (!m) return null;
 
-  const [{ data: recs }, { data: notes }, { data: jobs }] = await Promise.all([
+  const isOwner = m.owner_id === user.id;
+  const [{ data: recs }, { data: notes }, { data: jobs }, { data: loc }] = await Promise.all([
     supabase.from("recordings").select("*").eq("meeting_id", id).is("deleted_at", null).order("created_at").limit(1),
     supabase.from("notes").select("id, kind, offset_seconds, body").eq("meeting_id", id).order("offset_seconds"),
     supabase
@@ -69,6 +72,9 @@ export async function getMeetingDetail(user: CurrentUser, id: string): Promise<M
       .select("id, kind, status, attempts, max_attempts, last_error, updated_at")
       .eq("meeting_id", id)
       .order("created_at"),
+    isOwner
+      ? supabase.from("meeting_locations").select("lat, lng, accuracy_m, label, city").eq("meeting_id", id).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
   const r = recs?.[0] ?? null;
 
@@ -95,7 +101,8 @@ export async function getMeetingDetail(user: CurrentUser, id: string): Promise<M
     startedAt: m.started_at,
     createdAt: m.created_at,
     durationSeconds: m.duration_seconds,
-    isOwner: m.owner_id === user.id,
+    isOwner,
+    location: loc ? { lat: loc.lat, lng: loc.lng, accuracy: loc.accuracy_m, label: loc.label, city: loc.city } : null,
     recording: r
       ? {
           id: r.id,
