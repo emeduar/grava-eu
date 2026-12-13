@@ -40,7 +40,7 @@ test.describe("autenticação", () => {
 
     await expect(page).toHaveURL(/\/dashboard/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Maria!");
-    await expect(page.getByText("Plano Gratuito")).toBeVisible();
+    await expect(page.getByText("Plano Gratuito").first()).toBeVisible();
     await expect(page.getByText("Nenhuma conversa ainda")).toBeVisible();
 
     const nav = page.getByRole("navigation", { name: "Navegação principal" }).filter({ visible: true });

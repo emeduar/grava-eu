@@ -106,6 +106,7 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-sidebar: var(--sidebar);
+  --color-brand-sidebar: var(--brand-petroleo);
   --color-nav: var(--nav);
 
   --color-petroleo: var(--brand-petroleo);
