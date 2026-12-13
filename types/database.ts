@@ -213,6 +213,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"meeting_locations": {
+                  Row: {
+                    "accuracy_m": number | null,"captured_at": string,"city": string | null,"created_at": string,"label": string | null,"lat": number,"lng": number,"meeting_id": string,"owner_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accuracy_m"?: number | null,"captured_at"?: string,"city"?: string | null,"created_at"?: string,"label"?: string | null,"lat": number,"lng": number,"meeting_id": string,"owner_id": string
+                  }
+                  Update: {
+                    "accuracy_m"?: number | null,"captured_at"?: string,"city"?: string | null,"created_at"?: string,"label"?: string | null,"lat"?: number,"lng"?: number,"meeting_id"?: string,"owner_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meeting_locations_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: true
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"meeting_minutes": {
                   Row: {
                     "approved_at": string | null,"approved_by": string | null,"approved_version": number | null,"created_at": string,"current_version": number,"footer_text": string | null,"header_text": string | null,"id": string,"is_test": boolean,"meeting_id": string,"needs_review": boolean,"number": string,"organization_id": string,"status": Database["public"]['Enums']["minutes_status"],"template": string,"updated_at": string
@@ -521,14 +541,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_url": string | null,"company": string | null,"created_at": string,"default_organization_id": string | null,"department": string | null,"display_name": string | null,"email": string | null,"full_name": string | null,"id": string,"is_platform_admin": boolean,"job_title": string | null,"last_seen_at": string | null,"locale": string,"onboarding_completed_at": string | null,"phone": string | null,"primary_use": string | null,"timezone": string,"updated_at": string
+                    "avatar_url": string | null,"city": string | null,"company": string | null,"created_at": string,"default_organization_id": string | null,"department": string | null,"display_name": string | null,"email": string | null,"full_name": string | null,"id": string,"is_platform_admin": boolean,"job_title": string | null,"last_seen_at": string | null,"locale": string,"onboarding_completed_at": string | null,"phone": string | null,"primary_use": string | null,"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_url"?: string | null,"company"?: string | null,"created_at"?: string,"default_organization_id"?: string | null,"department"?: string | null,"display_name"?: string | null,"email"?: string | null,"full_name"?: string | null,"id": string,"is_platform_admin"?: boolean,"job_title"?: string | null,"last_seen_at"?: string | null,"locale"?: string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"primary_use"?: string | null,"timezone"?: string,"updated_at"?: string
+                    "avatar_url"?: string | null,"city"?: string | null,"company"?: string | null,"created_at"?: string,"default_organization_id"?: string | null,"department"?: string | null,"display_name"?: string | null,"email"?: string | null,"full_name"?: string | null,"id": string,"is_platform_admin"?: boolean,"job_title"?: string | null,"last_seen_at"?: string | null,"locale"?: string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"primary_use"?: string | null,"timezone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "avatar_url"?: string | null,"company"?: string | null,"created_at"?: string,"default_organization_id"?: string | null,"department"?: string | null,"display_name"?: string | null,"email"?: string | null,"full_name"?: string | null,"id"?: string,"is_platform_admin"?: boolean,"job_title"?: string | null,"last_seen_at"?: string | null,"locale"?: string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"primary_use"?: string | null,"timezone"?: string,"updated_at"?: string
+                    "avatar_url"?: string | null,"city"?: string | null,"company"?: string | null,"created_at"?: string,"default_organization_id"?: string | null,"department"?: string | null,"display_name"?: string | null,"email"?: string | null,"full_name"?: string | null,"id"?: string,"is_platform_admin"?: boolean,"job_title"?: string | null,"last_seen_at"?: string | null,"locale"?: string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"primary_use"?: string | null,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -869,7 +889,13 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "approve_minutes":
+            "admin_list_users":
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_search"?: string }; Returns: Json
+                           },
+"admin_overview":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"approve_minutes":
 { Args: { "p_minutes": string }; Returns: number
                            },
 "authenticate_api_key":
@@ -961,6 +987,9 @@ isOneToOne: false
                            },
 "request_analysis":
 { Args: { "p_meeting": string,"p_template"?: string }; Returns: string
+                           },
+"reserve_realtime_token":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "restore_minutes_version":
 { Args: { "p_minutes": string,"p_version": number }; Returns: number

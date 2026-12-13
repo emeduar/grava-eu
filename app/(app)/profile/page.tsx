@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { LogOut } from "lucide-react";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
+import Link from "next/link";
 import { ApiKeys } from "@/components/profile/api-keys";
+import { LocationSetting } from "@/components/profile/location-setting";
 import { ProfileForm } from "@/components/profile/profile-form";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentUser, initials } from "@/lib/auth/session";
 import { getApiKeys } from "@/lib/data/api-keys";
+import { getSaveLocation } from "@/lib/data/preferences";
 import { publicEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -37,6 +40,22 @@ export default function ProfilePage() {
           <CardContent>
             <Suspense fallback={<Skeleton className="h-24 rounded-xl" />}>
               <ApiKeysContent />
+            </Suspense>
+          </CardContent>
+        </Card>
+
+        <Suspense fallback={null}>
+          <AdminCard />
+        </Suspense>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Localização</CardTitle>
+            <CardDescription>Registre onde cada gravação foi feita.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Suspense fallback={<Skeleton className="h-12 rounded-xl" />}>
+              <LocationContent />
             </Suspense>
           </CardContent>
         </Card>
@@ -74,7 +93,7 @@ async function ProfileContent() {
   const supabase = await createClient();
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, display_name, phone, company, job_title, created_at")
+    .select("full_name, display_name, phone, company, job_title, city, created_at")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -110,6 +129,7 @@ async function ProfileContent() {
             phone: profile?.phone ?? "",
             company: profile?.company ?? "",
             jobTitle: profile?.job_title ?? "",
+            city: profile?.city ?? "",
           }}
         />
       </CardContent>
@@ -121,4 +141,27 @@ async function ApiKeysContent() {
   const user = await getCurrentUser();
   const keys = await getApiKeys(user);
   return <ApiKeys keys={keys} timeZone={user.timezone} origin={publicEnv.appUrl.replace(/\/$/, "")} />;
+}
+
+async function LocationContent() {
+  const user = await getCurrentUser();
+  return <LocationSetting enabled={await getSaveLocation(user)} />;
+}
+
+async function AdminCard() {
+  const user = await getCurrentUser();
+  if (!user.isPlatformAdmin) return null;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Administração</CardTitle>
+        <CardDescription>Usuários, perfis e uso do Grava Eu. Só administradores veem este cartão.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button asChild>
+          <Link href="/admin">Abrir o painel de administração</Link>
+        </Button>
+      </CardContent>
+    </Card>
+  );
 }

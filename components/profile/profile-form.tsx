@@ -23,6 +23,7 @@ export function ProfileForm({ defaults }: { defaults: ProfileFormInput }) {
       phone: values.phone ?? "",
       company: values.company ?? "",
       jobTitle: values.jobTitle ?? "",
+      city: values.city ?? "",
     });
     if (!result.ok) {
       toast.error(result.error);
@@ -39,6 +40,7 @@ export function ProfileForm({ defaults }: { defaults: ProfileFormInput }) {
     { name: "phone", label: "Telefone (opcional)", autoComplete: "tel", type: "tel" },
     { name: "company", label: "Empresa (opcional)", autoComplete: "organization" },
     { name: "jobTitle", label: "Cargo (opcional)", autoComplete: "organization-title" },
+    { name: "city", label: "Cidade (opcional)", autoComplete: "address-level2" },
   ];
 
   return (

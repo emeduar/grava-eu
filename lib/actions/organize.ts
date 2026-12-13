@@ -6,6 +6,7 @@ import { generateApiKey } from "@/lib/api/keys";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   bulkMeetings,
+  emptyTrash,
   CoreError,
   createFolder,
   createTag,
@@ -64,6 +65,12 @@ export async function bulkMeetingsAction(input: { ids: string[]; action: BulkAct
   const sb = await createClient();
   const paths = ["/meetings", "/dashboard", ...p.data.ids.slice(0, 20).map((id) => `/meetings/${id}`)];
   return attempt(() => bulkMeetings(sb, user.id, p.data.ids, p.data.action as BulkAction), paths);
+}
+
+export async function emptyTrashAction(): Promise<OrganizeResult<number>> {
+  const user = await getCurrentUser();
+  const sb = await createClient();
+  return attempt(() => emptyTrash(sb, user.id), ["/meetings", "/dashboard"]);
 }
 
 const patchSchema = z.object({

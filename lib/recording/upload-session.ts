@@ -1,5 +1,6 @@
 "use client";
 
+import { saveMeetingLocation } from "@/lib/actions/location";
 import { saveNotes } from "@/lib/actions/uploads";
 import { extensionFor } from "@/lib/audio/recorder";
 import { buildBlob, deleteSession, updateSession, type LocalSession } from "@/lib/recording/local-store";
@@ -47,6 +48,10 @@ export async function uploadLocalSession(
       session.notes.map((n) => ({ clientRef: n.id, kind: n.kind, offsetSeconds: n.offsetSeconds, body: n.body })),
     );
     if (!saved.ok) throw new Error("notes_failed");
+  }
+  if (session.location) {
+    // A localização é um extra: se falhar, a gravação continua salva.
+    await saveMeetingLocation({ meetingId: result.meetingId, ...session.location }).catch(() => undefined);
   }
   await deleteSession(session.id);
   return { meetingId: result.meetingId, blob };
