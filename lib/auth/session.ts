@@ -17,6 +17,8 @@ export type CurrentUser = {
   providers: string[];
   primaryUse: string | null;
   onboardingCompletedAt: string | null;
+  /** Administrador da plataforma (só o banco define). */
+  isPlatformAdmin: boolean;
 };
 
 /** Camada de acesso a dados (DAL): lê a sessão e o perfil uma vez por requisição. */
@@ -34,7 +36,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
   const { data: profile } = await supabase
     .from("profiles")
     .select(
-      "id, email, full_name, display_name, avatar_url, timezone, primary_use, onboarding_completed_at, default_organization_id, organizations:default_organization_id (name)",
+      "id, email, full_name, display_name, avatar_url, timezone, primary_use, onboarding_completed_at, is_platform_admin, default_organization_id, organizations:default_organization_id (name)",
     )
     .eq("id", userId)
     .maybeSingle();
@@ -52,6 +54,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
     providers: claims.app_metadata?.providers ?? [],
     primaryUse: profile?.primary_use ?? null,
     onboardingCompletedAt: profile?.onboarding_completed_at ?? null,
+    isPlatformAdmin: profile?.is_platform_admin ?? false,
   };
 });
 

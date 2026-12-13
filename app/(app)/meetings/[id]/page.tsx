@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Suspense } from "react";
+import { MeetingLocation } from "@/components/meetings/meeting-location";
 import { MeetingOrganizer } from "@/components/meetings/meeting-organizer";
 import { MeetingWorkspace } from "@/components/meetings/meeting-workspace";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +19,7 @@ import { transcriptionConfigStatus } from "@/lib/transcription";
 import { formatBytes, SOURCE_LABELS, type ImportSource } from "@/lib/media/formats";
 import { MEETING_STATUS } from "@/lib/meeting-status";
 import { formatClock } from "@/lib/audio/recorder";
+import { mapUrl } from "@/lib/location/map-url";
 
 export const metadata: Metadata = { title: "Conversa" };
 
@@ -109,6 +111,15 @@ function Header({ meeting, timeZone }: { meeting: MeetingDetail; timeZone: strin
         {fmtDate(meeting.startedAt ?? meeting.createdAt, timeZone)}
         {meeting.durationSeconds ? ` · ${formatClock(meeting.durationSeconds)}` : ""}
       </p>
+      {meeting.location ? (
+        <MeetingLocation
+          meetingId={meeting.id}
+          label={meeting.location.label}
+          city={meeting.location.city}
+          accuracy={meeting.location.accuracy}
+          mapUrl={mapUrl(meeting.location.lat, meeting.location.lng)}
+        />
+      ) : null}
     </div>
   );
 }
