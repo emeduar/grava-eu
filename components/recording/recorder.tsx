@@ -129,6 +129,8 @@ export function Recorder({
   const cancelledRef = useRef(false);
   const liveRef = useRef<LiveSession | null>(null);
   const [liveOn, setLiveOn] = useState(liveTranscription);
+  // Modo "música e som ambiente": grava o som como ele é, sem nenhum ajuste automático do navegador.
+  const [musicMode, setMusicMode] = useState(false);
   const [live, setLive] = useState<{ status: "off" | "connecting" | "live" | "error" | "closed"; text: string }>({
     status: "off",
     text: "",
@@ -291,10 +293,11 @@ export function Recorder({
         audio: {
           deviceId: deviceId ? { exact: deviceId } : undefined,
           // Gravação de reunião: sem "limpeza" agressiva do navegador, que deixa a voz abafada e cortada.
+          // No modo música, também sem ajuste automático de volume e em estéreo.
           echoCancellation: false,
           noiseSuppression: false,
-          autoGainControl: true,
-          channelCount: { ideal: 1 },
+          autoGainControl: !musicMode,
+          channelCount: { ideal: musicMode ? 2 : 1 },
           sampleRate: { ideal: 48000 },
         },
       });
@@ -303,7 +306,7 @@ export function Recorder({
       requestPersistentStorage();
 
       const mime = pickMimeType();
-      const rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 128000 });
+      const rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: musicMode ? 192000 : 128000 });
       recorderRef.current = rec;
       cancelledRef.current = false;
       seqRef.current = 0;
@@ -734,6 +737,15 @@ export function Recorder({
               className="accent-primary mt-0.5 size-4 shrink-0"
             />
             <span>Informei os participantes e tenho autorização para gravar esta conversa.</span>
+          </label>
+          <label className="flex items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={musicMode}
+              onChange={(e) => setMusicMode(e.target.checked)}
+              className="accent-primary mt-0.5 size-4 shrink-0"
+            />
+            <span>Gravar música e som ambiente (som original, sem ajustes automáticos, em estéreo e com mais qualidade).</span>
           </label>
           {liveTranscription ? (
             <label className="flex items-start gap-3 text-sm">
