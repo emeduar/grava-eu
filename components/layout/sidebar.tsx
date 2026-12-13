@@ -45,7 +45,7 @@ export function Sidebar({ adminItem, footer }: { adminItem?: ReactNode; footer?:
             type="button"
             onClick={toggle}
             aria-label="Recolher menu"
-            className="grid size-9 place-items-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white"
+            className="grid size-9 place-items-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white"
           >
             <PanelLeftClose className="size-4" aria-hidden />
           </button>
@@ -57,7 +57,7 @@ export function Sidebar({ adminItem, footer }: { adminItem?: ReactNode; footer?:
           <Link
             href="/meetings"
             title="Buscar conversas"
-            className="mx-auto grid size-10 place-items-center rounded-xl text-white/65 hover:bg-white/5 hover:text-white"
+            className="mx-auto grid size-10 place-items-center rounded-xl text-white/80 hover:bg-white/15 hover:text-white"
           >
             <Search className="size-[18px]" aria-hidden />
             <span className="sr-only">Buscar conversas</span>
@@ -73,13 +73,13 @@ export function Sidebar({ adminItem, footer }: { adminItem?: ReactNode; footer?:
           >
             <label className="relative block">
               <span className="sr-only">Buscar nas conversas</span>
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/50" aria-hidden />
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/80" aria-hidden />
               <input
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Buscar nas conversas"
-                className="h-10 w-full rounded-xl border border-white/10 bg-white/5 pr-3 pl-9 text-sm text-white placeholder:text-white/45 focus:border-white/30 focus:outline-none"
+                className="h-10 w-full rounded-xl border border-white/30 bg-white/15 pr-3 pl-9 text-sm text-white placeholder:text-white/75 focus:border-white/30 focus:outline-none"
               />
             </label>
           </form>
@@ -90,7 +90,7 @@ export function Sidebar({ adminItem, footer }: { adminItem?: ReactNode; footer?:
             href={primary.href}
             title={collapsed ? "Nova gravação" : undefined}
             className={cn(
-              "bg-record text-record-foreground hover:bg-record/90 flex h-11 items-center gap-2.5 rounded-xl font-medium shadow-lg shadow-black/20 transition-colors",
+              "bg-white text-record hover:bg-white/90 flex h-11 items-center gap-2.5 rounded-xl font-medium shadow-lg shadow-black/20 transition-colors",
               collapsed ? "justify-center px-0" : "px-3.5",
             )}
           >
@@ -112,14 +112,14 @@ export function Sidebar({ adminItem, footer }: { adminItem?: ReactNode; footer?:
         {adminItem}
       </nav>
 
-      <div className="space-y-2 border-t border-white/10 p-3">
+      <div className="space-y-2 border-t border-white/30 p-3">
         {!collapsed ? footer : null}
         {collapsed ? (
           <button
             type="button"
             onClick={toggle}
             aria-label="Expandir menu"
-            className="mx-auto grid size-9 place-items-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white"
+            className="mx-auto grid size-9 place-items-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white"
           >
             <PanelLeftOpen className="size-4" aria-hidden />
           </button>
@@ -131,5 +131,5 @@ export function Sidebar({ adminItem, footer }: { adminItem?: ReactNode; footer?:
 
 function Group({ label, collapsed, className }: { label: string; collapsed: boolean; className?: string }) {
   if (collapsed) return <div className={cn("mx-auto my-1 h-px w-6 bg-white/10", className)} aria-hidden />;
-  return <p className={cn("px-3 pt-1 pb-1 text-[11px] font-semibold tracking-wider text-white/40 uppercase", className)}>{label}</p>;
+  return <p className={cn("px-3 pt-1 pb-1 text-[11px] font-semibold tracking-wider text-white/80 uppercase", className)}>{label}</p>;
 }
