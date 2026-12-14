@@ -305,8 +305,30 @@ export function Recorder({
       loadDevices();
       requestPersistentStorage();
 
+      // Volume: o som passa por um reforço + compressor (nivela voz baixa e evita estourar),
+      // e é esse som tratado que é gravado. Alta definição: 48 kHz e taxa alta.
+      const ctx = new AudioContext({ sampleRate: 48000 });
+      audioCtxRef.current = ctx;
+      void ctx.resume();
+      const boost = ctx.createGain();
+      boost.gain.value = musicMode ? 1.5 : 3;
+      const leveler = ctx.createDynamicsCompressor();
+      leveler.threshold.value = musicMode ? -12 : -26;
+      leveler.knee.value = 10;
+      leveler.ratio.value = musicMode ? 2 : 4;
+      leveler.attack.value = 0.003;
+      leveler.release.value = 0.25;
+      const out = ctx.createMediaStreamDestination();
+      ctx.createMediaStreamSource(stream).connect(boost);
+      boost.connect(leveler);
+      leveler.connect(out);
+      const recStream = out.stream;
+
       const mime = pickMimeType();
-      const rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: musicMode ? 192000 : 128000 });
+      const rec = new MediaRecorder(recStream, {
+        ...(mime ? { mimeType: mime } : {}),
+        audioBitsPerSecond: musicMode ? 256000 : 192000,
+      });
       recorderRef.current = rec;
       cancelledRef.current = false;
       seqRef.current = 0;
@@ -360,11 +382,9 @@ export function Recorder({
       });
 
       // Medidor de nível real + detecção de silêncio
-      const ctx = new AudioContext();
-      audioCtxRef.current = ctx;
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
-      ctx.createMediaStreamSource(stream).connect(analyser);
+      leveler.connect(analyser);
       const freq = new Uint8Array(analyser.frequencyBinCount);
       const wave = new Uint8Array(analyser.fftSize);
       const draw = () => {
@@ -398,7 +418,7 @@ export function Recorder({
       }, 1000);
 
       rec.start(TIMESLICE_MS);
-      if (liveTranscription && liveOn) startLive(stream);
+      if (liveTranscription && liveOn) startLive(recStream, stream);
     } catch (err) {
       cleanupMedia();
       setPhase("idle");
@@ -407,7 +427,7 @@ export function Recorder({
   }
 
   /** Texto ao vivo: se falhar, a gravação segue normal (a transcrição completa vem depois). */
-  function startLive(stream: MediaStream) {
+  function startLive(stream: MediaStream, mic: MediaStream) {
     setLive({ status: "connecting", text: "" });
     startLiveTranscription({
       stream,
@@ -420,7 +440,7 @@ export function Recorder({
       onStatus: (status) => setLive((l) => ({ ...l, status })),
     })
       .then((s) => {
-        if (streamRef.current === stream) liveRef.current = s;
+        if (streamRef.current === mic) liveRef.current = s;
         else s.stop();
       })
       .catch(() => setLive((l) => ({ ...l, status: "error" })));
