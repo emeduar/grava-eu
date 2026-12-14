@@ -14,7 +14,7 @@ async function signUpAndSkipOnboarding(page: Page) {
   await page.getByLabel("Nome completo").fill("Teste Captura");
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill("SenhaForte123");
-  await page.getByRole("checkbox", { name: /Informei os participantes/ }).check();
+  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Criar conta grátis" }).click();
   await expect(page).toHaveURL(/\/onboarding/);
   await page.getByText("Outro", { exact: true }).click();
