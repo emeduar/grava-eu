@@ -79,7 +79,7 @@ const SECTIONS: Section[] = [
       "Resumo: os pontos principais em poucas linhas.",
       "Transcrição: tudo o que foi dito, com quem falou e em que momento.",
       "Ata: o documento formal da reunião, pronto para aprovar e compartilhar.",
-      "Tarefas: o plano de ação, com responsáveis e prazos.",
+      "Plano de ação: as tarefas, com responsáveis e prazos.",
     ],
     tip: "Use Gerar documentos para criar de novo ou em outro formato, e Exportar para baixar em PDF ou Word.",
     video: "/manual/video-conversa.mp4",

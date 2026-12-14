@@ -19,7 +19,7 @@ const env = {
 };
 
 function seedUser(): string {
-  const email = `manual.${Date.now()}.${Math.random().toString(36).slice(2, 7)}@exemplo.com.br`;
+  const email = `ana.${Math.random().toString(36).slice(2, 6)}@exemplo.com.br`;
   execFileSync("node", ["--import", "tsx", "scripts/seed-demo.ts", path.join(__dirname, "fixtures", "gravador.m4a"), email], {
     cwd: ROOT,
     env,
@@ -29,7 +29,22 @@ function seedUser(): string {
   return email;
 }
 
+/** O aviso "Dados de TESTE" é só do ambiente de testes: some nos prints e vídeos do manual. */
+async function hideTestBanner(page: Page) {
+  await page.addInitScript(() => {
+    const hide = () =>
+      document.querySelectorAll("strong").forEach((el) => {
+        if (el.textContent === "Dados de TESTE.") {
+          const box = el.parentElement?.parentElement;
+          if (box) box.style.display = "none";
+        }
+      });
+    new MutationObserver(hide).observe(document, { subtree: true, childList: true });
+  });
+}
+
 async function login(page: Page, email: string) {
+  await hideTestBanner(page);
   await page.goto("/login");
   await page.locator("#email").fill(email);
   await page.locator("#password").fill("SenhaForte123");
@@ -104,7 +119,7 @@ test.describe("manual: prints e vídeos", () => {
     for (const [tab, file] of [
       [/^Transcrição/, "05-conversa-transcricao"],
       [/^Ata/, "06-conversa-ata"],
-      [/^Tarefas/, "07-conversa-tarefas"],
+      [/^Plano de ação/, "07-conversa-tarefas"],
     ] as const) {
       await page.getByRole("tab", { name: tab }).first().click();
       await pause(page, 600);
@@ -158,7 +173,7 @@ test.describe("manual: prints e vídeos", () => {
       await p.getByRole("link", { name: meeting }).click();
       await expect(p.getByRole("heading", { name: meeting })).toBeVisible();
       await pause(p, 1800);
-      for (const tab of [/^Transcrição/, /^Ata/, /^Tarefas/]) {
+      for (const tab of [/^Transcrição/, /^Ata/, /^Plano de ação/]) {
         await p.getByRole("tab", { name: tab }).first().click();
         await pause(p, 1600);
         await p.mouse.wheel(0, 300);
