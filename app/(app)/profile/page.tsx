@@ -56,6 +56,18 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
 
+        <Card>
+          <CardHeader>
+            <CardTitle>Manual de utilização</CardTitle>
+            <CardDescription>Aprenda a usar o Grava Eu com vídeos curtos e telas de verdade.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline">
+              <Link href="/manual">Abrir o manual</Link>
+            </Button>
+          </CardContent>
+        </Card>
+
         <Suspense fallback={null}>
           <AdminCard />
         </Suspense>
