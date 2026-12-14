@@ -129,6 +129,8 @@ export function Recorder({
   const cancelledRef = useRef(false);
   const liveRef = useRef<LiveSession | null>(null);
   const [liveOn, setLiveOn] = useState(liveTranscription);
+  // Modo "música e som ambiente": grava o som como ele é, sem nenhum ajuste automático do navegador.
+  const [musicMode, setMusicMode] = useState(false);
   const [live, setLive] = useState<{ status: "off" | "connecting" | "live" | "error" | "closed"; text: string }>({
     status: "off",
     text: "",
@@ -291,10 +293,11 @@ export function Recorder({
         audio: {
           deviceId: deviceId ? { exact: deviceId } : undefined,
           // Gravação de reunião: sem "limpeza" agressiva do navegador, que deixa a voz abafada e cortada.
+          // No modo música, também sem ajuste automático de volume e em estéreo.
           echoCancellation: false,
           noiseSuppression: false,
-          autoGainControl: true,
-          channelCount: { ideal: 1 },
+          autoGainControl: !musicMode,
+          channelCount: { ideal: musicMode ? 2 : 1 },
           sampleRate: { ideal: 48000 },
         },
       });
@@ -302,8 +305,30 @@ export function Recorder({
       loadDevices();
       requestPersistentStorage();
 
+      // Volume: o som passa por um reforço + compressor (nivela voz baixa e evita estourar),
+      // e é esse som tratado que é gravado. Alta definição: 48 kHz e taxa alta.
+      const ctx = new AudioContext({ sampleRate: 48000 });
+      audioCtxRef.current = ctx;
+      void ctx.resume();
+      const boost = ctx.createGain();
+      boost.gain.value = musicMode ? 1.5 : 3;
+      const leveler = ctx.createDynamicsCompressor();
+      leveler.threshold.value = musicMode ? -12 : -26;
+      leveler.knee.value = 10;
+      leveler.ratio.value = musicMode ? 2 : 4;
+      leveler.attack.value = 0.003;
+      leveler.release.value = 0.25;
+      const out = ctx.createMediaStreamDestination();
+      ctx.createMediaStreamSource(stream).connect(boost);
+      boost.connect(leveler);
+      leveler.connect(out);
+      const recStream = out.stream;
+
       const mime = pickMimeType();
-      const rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 128000 });
+      const rec = new MediaRecorder(recStream, {
+        ...(mime ? { mimeType: mime } : {}),
+        audioBitsPerSecond: musicMode ? 256000 : 192000,
+      });
       recorderRef.current = rec;
       cancelledRef.current = false;
       seqRef.current = 0;
@@ -357,11 +382,9 @@ export function Recorder({
       });
 
       // Medidor de nível real + detecção de silêncio
-      const ctx = new AudioContext();
-      audioCtxRef.current = ctx;
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
-      ctx.createMediaStreamSource(stream).connect(analyser);
+      leveler.connect(analyser);
       const freq = new Uint8Array(analyser.frequencyBinCount);
       const wave = new Uint8Array(analyser.fftSize);
       const draw = () => {
@@ -395,7 +418,7 @@ export function Recorder({
       }, 1000);
 
       rec.start(TIMESLICE_MS);
-      if (liveTranscription && liveOn) startLive(stream);
+      if (liveTranscription && liveOn) startLive(recStream, stream);
     } catch (err) {
       cleanupMedia();
       setPhase("idle");
@@ -404,7 +427,7 @@ export function Recorder({
   }
 
   /** Texto ao vivo: se falhar, a gravação segue normal (a transcrição completa vem depois). */
-  function startLive(stream: MediaStream) {
+  function startLive(stream: MediaStream, mic: MediaStream) {
     setLive({ status: "connecting", text: "" });
     startLiveTranscription({
       stream,
@@ -417,7 +440,7 @@ export function Recorder({
       onStatus: (status) => setLive((l) => ({ ...l, status })),
     })
       .then((s) => {
-        if (streamRef.current === stream) liveRef.current = s;
+        if (streamRef.current === mic) liveRef.current = s;
         else s.stop();
       })
       .catch(() => setLive((l) => ({ ...l, status: "error" })));
@@ -734,6 +757,15 @@ export function Recorder({
               className="accent-primary mt-0.5 size-4 shrink-0"
             />
             <span>Informei os participantes e tenho autorização para gravar esta conversa.</span>
+          </label>
+          <label className="flex items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={musicMode}
+              onChange={(e) => setMusicMode(e.target.checked)}
+              className="accent-primary mt-0.5 size-4 shrink-0"
+            />
+            <span>Gravar música e som ambiente (som original, sem ajustes automáticos, em estéreo e com mais qualidade).</span>
           </label>
           {liveTranscription ? (
             <label className="flex items-start gap-3 text-sm">
