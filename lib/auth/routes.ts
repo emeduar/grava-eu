@@ -7,6 +7,7 @@ export const PROTECTED_PREFIXES = [
   "/import",
   "/onboarding",
   "/reset-password",
+  "/manual",
 ] as const;
 export const AUTH_PATHS = ["/login", "/signup", "/forgot-password"] as const;
 
