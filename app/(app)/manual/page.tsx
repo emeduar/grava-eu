@@ -64,7 +64,7 @@ const SECTIONS: Section[] = [
       "O app grava em estéreo, com mais qualidade e sem mexer no volume.",
       "A transcrição funciona melhor com fala. Letras cantadas podem sair só em parte.",
     ],
-    image: "/manual/12-celular-gravar.png",
+    image: "/manual/13-celular-musica.png",
     alt: "Opção de gravar música e som ambiente no celular",
     phone: true,
   },
@@ -198,7 +198,11 @@ export default function ManualPage() {
                 <Mic className="size-4" aria-hidden /> Fazer minha primeira gravação
               </Link>
             </Button>
-            <Button asChild variant="outline" className="border-white/50 bg-transparent text-white hover:bg-white/10 hover:text-white">
+            <Button
+              asChild
+              variant="outline"
+              className="border-white/50 bg-transparent text-white hover:bg-white/10 hover:text-white"
+            >
               <a href="#gravar">Ver o passo a passo</a>
             </Button>
           </div>
@@ -309,10 +313,15 @@ function Media({ section: s }: { section: Section }) {
     : "w-full rounded-2xl border shadow-xl";
   return (
     <figure className="relative">
-      <div className="from-primary/25 absolute -inset-3 -z-10 rounded-3xl bg-gradient-to-tr to-[#EFA323]/25 blur-xl" aria-hidden />
+      <div
+        className="from-primary/25 absolute -inset-3 -z-10 rounded-3xl bg-gradient-to-tr to-[#EFA323]/25 blur-xl"
+        aria-hidden
+      />
       {s.video ? (
         <video
           className={`${frame} bg-black`}
+          width={s.phone ? 390 : 1280}
+          height={s.phone ? 844 : 800}
           src={s.video}
           poster={s.image}
           autoPlay
@@ -324,9 +333,18 @@ function Media({ section: s }: { section: Section }) {
         />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className={frame} src={s.image} alt={s.alt} loading="lazy" />
+        <img
+          className={frame}
+          src={s.image}
+          alt={s.alt}
+          width={s.phone ? 390 : 1280}
+          height={s.phone ? 844 : 800}
+          loading="lazy"
+        />
       )}
-      {s.video ? <figcaption className="text-muted-foreground mt-2 text-center text-xs">Vídeo em repetição · sem som</figcaption> : null}
+      {s.video ? (
+        <figcaption className="text-muted-foreground mt-2 text-center text-xs">Vídeo em repetição · sem som</figcaption>
+      ) : null}
     </figure>
   );
 }

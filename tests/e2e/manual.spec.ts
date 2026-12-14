@@ -20,11 +20,15 @@ const env = {
 
 function seedUser(): string {
   const email = `ana.${Math.random().toString(36).slice(2, 6)}@exemplo.com.br`;
-  execFileSync("node", ["--import", "tsx", "scripts/seed-demo.ts", path.join(__dirname, "fixtures", "gravador.m4a"), email], {
-    cwd: ROOT,
-    env,
-    encoding: "utf8",
-  });
+  execFileSync(
+    "node",
+    ["--import", "tsx", "scripts/seed-demo.ts", path.join(__dirname, "fixtures", "gravador.m4a"), email],
+    {
+      cwd: ROOT,
+      env,
+      encoding: "utf8",
+    },
+  );
   execFileSync("node", ["--import", "tsx", "worker/local.ts", "--once"], { cwd: ROOT, env, stdio: "ignore" });
   return email;
 }
@@ -145,6 +149,11 @@ test.describe("manual: prints e vídeos", () => {
     await shot(page, "11-celular-inicio");
     await page.goto("/recording", { waitUntil: "networkidle" });
     await shot(page, "12-celular-gravar");
+    const music = page.getByRole("checkbox", { name: /Gravar música e som ambiente/ });
+    await music.check();
+    await music.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await pause(page, 500);
+    await shot(page, "13-celular-musica");
 
     // ---------- Vídeos curtos ----------
     await film(browser, base, email, "video-gravar", desk, async (p) => {
@@ -159,7 +168,9 @@ test.describe("manual: prints e vídeos", () => {
       await pause(p, 3500);
       await p.getByRole("button", { name: "Marcar momento importante" }).click();
       await pause(p, 600);
-      await p.getByPlaceholder("Escreva uma nota…").pressSequentially("Cliente pediu proposta até sexta", { delay: 45 });
+      await p
+        .getByPlaceholder("Escreva uma nota…")
+        .pressSequentially("Cliente pediu proposta até sexta", { delay: 45 });
       await p.getByRole("button", { name: "Anotar" }).click();
       await pause(p, 2500);
       await p.getByRole("button", { name: "Parar e salvar" }).click();
@@ -180,7 +191,10 @@ test.describe("manual: prints e vídeos", () => {
         await pause(p, 900);
         await p.mouse.wheel(0, -300);
       }
-      await p.getByRole("tab", { name: /^Resumo/ }).first().click();
+      await p
+        .getByRole("tab", { name: /^Resumo/ })
+        .first()
+        .click();
       await pause(p, 1500);
     });
 
