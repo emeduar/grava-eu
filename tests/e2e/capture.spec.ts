@@ -27,7 +27,7 @@ async function signUpAndSkipOnboarding(page: Page) {
 async function startRecording(page: Page, title: string) {
   await page.goto("/recording", { waitUntil: "networkidle" });
   await page.getByLabel("Título da conversa").fill(title);
-  await page.getByRole("checkbox").check();
+  await page.getByRole("checkbox", { name: /Informei os participantes/ }).check();
   await page.getByRole("button", { name: "Iniciar gravação" }).click();
   await expect(page.getByText(/Gravando/)).toBeVisible({ timeout: 15_000 });
 }
