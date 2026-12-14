@@ -200,5 +200,15 @@ test.describe("manual: prints e vídeos", () => {
     );
 
     expect(fs.existsSync(path.join(OUT, "video-gravar.webm"))).toBe(true);
+
+    // ---------- O próprio manual (para conferência) ----------
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/manual");
+    await expect(page.getByRole("heading", { name: "Grave. Entenda. Aja." })).toBeVisible();
+    await pause(page, 1500);
+    await page.screenshot({ path: path.join(OUT, "conferir-manual.png"), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await pause(page, 1000);
+    await page.screenshot({ path: path.join(OUT, "conferir-manual-celular.png"), fullPage: true });
   });
 });
