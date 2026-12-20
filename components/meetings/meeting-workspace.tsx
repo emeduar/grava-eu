@@ -7,6 +7,7 @@ import {
   CircleDashed,
   Clock,
   FileText,
+  Lightbulb,
   ListChecks,
   Loader2,
   MessageSquareText,
@@ -23,6 +24,9 @@ import { ShareButton } from "@/components/documents/share-dialog";
 import { RegenerateControl, SummaryPanel } from "@/components/documents/summary-panel";
 import { TasksPanel } from "@/components/documents/tasks-panel";
 import { TranscriptPanel } from "@/components/documents/transcript-panel";
+import { IdeasPanel, RegenerateIdeas } from "@/components/documents/ideas-panel";
+import { ModePicker } from "@/components/meetings/mode-picker";
+import { isStoredIdeas } from "@/lib/ai/ideas";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { MeetingDocuments } from "@/lib/data/documents";
 import { toast } from "sonner";
@@ -47,7 +51,7 @@ function StepIcon({ status }: { status: string }) {
 
 export function MeetingWorkspace({
   meeting,
-  docs,
+  docs: rawDocs,
   services,
   timeZone,
 }: {
@@ -57,11 +61,20 @@ export function MeetingWorkspace({
   timeZone: string;
 }) {
   const router = useRouter();
+  const isIdeas = meeting.mode === "ideas";
+  // Resultado de outro modo (o modo acabou de ser trocado): mostra "aguardando" até gerar de novo.
+  const docs = useMemo(
+    () =>
+      rawDocs.summary && isStoredIdeas(rawDocs.summary.content) !== isIdeas ? { ...rawDocs, summary: null } : rawDocs,
+    [rawDocs, isIdeas],
+  );
   const player = useRef<AudioPlayerHandle>(null);
   const [note, setNote] = useState("");
   const [pending, startTransition] = useTransition();
   const [time, setTime] = useState(0);
-  const [tab, setTab] = useState(docs.summary ? "resumo" : docs.transcript ? "transcricao" : "processamento");
+  const [tab, setTab] = useState(
+    docs.summary ? (isIdeas ? "ideias" : "resumo") : docs.transcript ? "transcricao" : "processamento",
+  );
   const [focusSegment, setFocusSegment] = useState<string | null>(null);
   const active = isProcessingActive(meeting.jobs, services);
   const isTest = Boolean(docs.transcript?.isTest || docs.summary?.isTest);
@@ -129,7 +142,11 @@ export function MeetingWorkspace({
     <div className="bg-card shadow-soft space-y-3 rounded-2xl border p-6 text-center">
       <Sparkles className="text-primary dark:text-accent mx-auto size-8" aria-hidden />
       <p className="font-semibold">
-        {docs.transcript ? "Os documentos ainda não foram gerados" : "A conversa ainda não foi transcrita"}
+        {docs.transcript
+          ? isIdeas
+            ? "As ideias ainda não foram organizadas"
+            : "Os documentos ainda não foram gerados"
+          : "A conversa ainda não foi transcrita"}
       </p>
       <p className="text-muted-foreground mx-auto max-w-md text-sm">
         {!docs.transcript
@@ -137,13 +154,13 @@ export function MeetingWorkspace({
             ? "A transcrição está na fila e começa em instantes. Esta página se atualiza sozinha."
             : "O serviço de transcrição ainda não foi ligado (falta a chave). O áudio está salvo e será transcrito assim que for ligado."
           : services.ai
-            ? "O resumo, a ata e o plano de ação estão sendo preparados."
+            ? isIdeas
+              ? "A IA está organizando suas ideias por tema."
+              : "O resumo, a ata e o plano de ação estão sendo preparados."
             : "A IA ainda não foi ligada (falta a chave da OpenAI). A transcrição já está disponível."}
       </p>
       {docs.transcript && !active ? (
-        <div className="flex justify-center pt-1">
-          <RegenerateControl />
-        </div>
+        <div className="flex justify-center pt-1">{isIdeas ? <RegenerateIdeas /> : <RegenerateControl />}</div>
       ) : null}
     </div>
   );
@@ -151,6 +168,11 @@ export function MeetingWorkspace({
   return (
     <DocsContext.Provider value={ctx}>
       <div className="space-y-5">
+        {meeting.isOwner ? (
+          <section className="bg-card shadow-soft rounded-2xl border p-4">
+            <ModePicker meetingId={meeting.id} mode={meeting.mode} title="Tipo de gravação" />
+          </section>
+        ) : null}
         {meeting.audioUrl ? (
           <AudioPlayer
             key={meeting.audioKey ?? "audio"}
@@ -190,21 +212,31 @@ export function MeetingWorkspace({
           className="space-y-5"
         >
           <TabsList aria-label="Partes da conversa">
-            <TabsTrigger value="resumo">
-              <Sparkles aria-hidden /> Resumo
-            </TabsTrigger>
+            {isIdeas ? (
+              <TabsTrigger value="ideias">
+                <Lightbulb aria-hidden /> Ideias
+              </TabsTrigger>
+            ) : (
+              <TabsTrigger value="resumo">
+                <Sparkles aria-hidden /> Resumo
+              </TabsTrigger>
+            )}
             <TabsTrigger value="transcricao">
               <MessageSquareText aria-hidden /> Transcrição
             </TabsTrigger>
-            <TabsTrigger value="ata">
-              <FileText aria-hidden /> Ata
-            </TabsTrigger>
-            <TabsTrigger value="tarefas">
-              <ListChecks aria-hidden /> Plano de ação
-              {docs.tasks.some((t) => t.status === "awaiting_confirmation") ? (
-                <span className="bg-warning size-2 rounded-full" aria-label="há tarefas para confirmar" />
-              ) : null}
-            </TabsTrigger>
+            {isIdeas ? null : (
+              <>
+                <TabsTrigger value="ata">
+                  <FileText aria-hidden /> Ata
+                </TabsTrigger>
+                <TabsTrigger value="tarefas">
+                  <ListChecks aria-hidden /> Plano de ação
+                  {docs.tasks.some((t) => t.status === "awaiting_confirmation") ? (
+                    <span className="bg-warning size-2 rounded-full" aria-label="há tarefas para confirmar" />
+                  ) : null}
+                </TabsTrigger>
+              </>
+            )}
             <TabsTrigger value="notas">
               <NotebookPen aria-hidden /> Notas
             </TabsTrigger>
@@ -214,9 +246,15 @@ export function MeetingWorkspace({
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="resumo">
-            <SummaryPanel waiting={waiting} />
-          </TabsContent>
+          {isIdeas ? (
+            <TabsContent value="ideias">
+              <IdeasPanel waiting={waiting} />
+            </TabsContent>
+          ) : (
+            <TabsContent value="resumo">
+              <SummaryPanel waiting={waiting} />
+            </TabsContent>
+          )}
           <TabsContent value="transcricao">
             {docs.transcript ? (
               <TranscriptPanel currentTime={time} timeZone={timeZone} focusSegmentId={focusSegment} />
@@ -224,12 +262,16 @@ export function MeetingWorkspace({
               waiting
             )}
           </TabsContent>
-          <TabsContent value="ata">
-            <MinutesPanel waiting={waiting} shareButton={<ShareButton timeZone={timeZone} />} />
-          </TabsContent>
-          <TabsContent value="tarefas">
-            <TasksPanel timeZone={timeZone} waiting={waiting} />
-          </TabsContent>
+          {isIdeas ? null : (
+            <>
+              <TabsContent value="ata">
+                <MinutesPanel waiting={waiting} shareButton={<ShareButton timeZone={timeZone} />} />
+              </TabsContent>
+              <TabsContent value="tarefas">
+                <TasksPanel timeZone={timeZone} waiting={waiting} />
+              </TabsContent>
+            </>
+          )}
           <TabsContent value="notas">
             <section aria-labelledby="notes-title" className="bg-card shadow-soft space-y-4 rounded-2xl border p-5">
               <h2 id="notes-title" className="font-semibold">

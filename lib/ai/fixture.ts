@@ -3,6 +3,7 @@ import { speakerLabels } from "./prompt";
 import { normalizeText } from "./sanitize";
 import { meetingAnalysisSchema, type AnalysisInput, type AnalysisTask, type MeetingAnalysis } from "./schema";
 import type { LlmProvider } from "./provider";
+import type { Idea, IdeasAnalysis } from "./ideas";
 
 /**
  * SOMENTE PARA TESTES E DEMONSTRAÇÕES (isTest: true). Não usa IA: monta uma
@@ -21,6 +22,10 @@ export function createFixtureProvider(): LlmProvider {
     async generateAnalysis(input, opts) {
       opts?.signal?.throwIfAborted();
       return { analysis: buildFixtureAnalysis(input), usage: null, requestId: null };
+    },
+    async generateIdeas(input, opts) {
+      opts?.signal?.throwIfAborted();
+      return { analysis: buildFixtureIdeas(input), usage: null, requestId: null };
     },
   };
 }
@@ -257,4 +262,41 @@ export function buildFixtureAnalysis(input: AnalysisInput): MeetingAnalysis {
     })),
   };
   return meetingAnalysisSchema.parse(analysis);
+}
+
+const IDEA_NEXT_STEP_RE = /\b(?:eu\s+)?(?:vou|preciso|tenho que)\s+([^.!?]+)/i;
+const IDEA_THEMES: [RegExp, string][] = [
+  [/\b(cliente|venda|vender|neg[oó]cio|empresa|produto|app|aplicativo|pre[cç]o)/i, "Negócio"],
+  [/\b(livro|cap[ií]tulo|hist[oó]ria|personagem|escrever)/i, "Escrita"],
+  [/\b(casa|fam[ií]lia|filh[oa]s?|viagem|f[eé]rias)/i, "Pessoal"],
+  [/\b(sa[uú]de|academia|treino|dormir|comer)/i, "Saúde"],
+];
+
+/** Ideias de TESTE: cada frase com conteúdo vira uma ideia (texto extraído, nunca inventado). */
+export function buildFixtureIdeas(input: AnalysisInput): IdeasAnalysis {
+  const ideias: Idea[] = [];
+  for (const seg of input.segments) {
+    for (const raw of seg.text.split(/(?<=[.!?])\s+/)) {
+      const text = raw.trim();
+      if (text.split(/\s+/).length < 4) continue;
+      const words = text.replace(/[.!?]+$/, "").split(/\s+/);
+      const next = text.match(IDEA_NEXT_STEP_RE);
+      ideias.push({
+        titulo: words.slice(0, 6).join(" ") + (words.length > 6 ? "…" : ""),
+        descricao: text,
+        tema: IDEA_THEMES.find(([re]) => re.test(text))?.[1] ?? "Geral",
+        proximo_passo: next ? next[1].trim() : null,
+        evidencias: [seg.id],
+      });
+    }
+  }
+  const temas = [...new Set(ideias.map((i) => i.tema))];
+  return {
+    titulo: input.meetingTitle && !/^Grava[cç][aã]o/.test(input.meetingTitle) ? input.meetingTitle : "Ideias gravadas",
+    resumo: ideias.length
+      ? `${ideias.length} ${ideias.length === 1 ? "ideia registrada" : "ideias registradas"} (dados de teste).`
+      : "Nenhuma ideia encontrada (dados de teste).",
+    ideias,
+    temas,
+  };
 }

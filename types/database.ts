@@ -357,14 +357,14 @@ isOneToOne: false
                   ]
                 },"meetings": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"deleted_at": string | null,"duration_seconds": number | null,"folder_id": string | null,"id": string,"is_favorite": boolean,"organization_id": string,"owner_id": string,"source": Database["public"]['Enums']["meeting_source"],"started_at": string | null,"status": Database["public"]['Enums']["meeting_status"],"title": string,"updated_at": string
+                    "archived_at": string | null,"created_at": string,"deleted_at": string | null,"duration_seconds": number | null,"folder_id": string | null,"id": string,"is_favorite": boolean,"mode": Database["public"]['Enums']["capture_mode"],"organization_id": string,"owner_id": string,"source": Database["public"]['Enums']["meeting_source"],"started_at": string | null,"status": Database["public"]['Enums']["meeting_status"],"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"duration_seconds"?: number | null,"folder_id"?: string | null,"id"?: string,"is_favorite"?: boolean,"organization_id": string,"owner_id": string,"source"?: Database["public"]['Enums']["meeting_source"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_status"],"title"?: string,"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"duration_seconds"?: number | null,"folder_id"?: string | null,"id"?: string,"is_favorite"?: boolean,"mode"?: Database["public"]['Enums']["capture_mode"],"organization_id": string,"owner_id": string,"source"?: Database["public"]['Enums']["meeting_source"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_status"],"title"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"duration_seconds"?: number | null,"folder_id"?: string | null,"id"?: string,"is_favorite"?: boolean,"organization_id"?: string,"owner_id"?: string,"source"?: Database["public"]['Enums']["meeting_source"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_status"],"title"?: string,"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"duration_seconds"?: number | null,"folder_id"?: string | null,"id"?: string,"is_favorite"?: boolean,"mode"?: Database["public"]['Enums']["capture_mode"],"organization_id"?: string,"owner_id"?: string,"source"?: Database["public"]['Enums']["meeting_source"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_status"],"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1020,6 +1020,9 @@ isOneToOne: false
               "meeting_id": string,"rank": number,"snippet": string,"start_seconds": number,"title": string
             }[]
                            },
+"set_meeting_mode":
+{ Args: { "p_meeting": string,"p_mode": Database["public"]['Enums']["capture_mode"] }; Returns: string
+                           },
 "share_meeting":
 { Args: { "p_email": string,"p_meeting": string,"p_permission": Database["public"]['Enums']["share_permission"] }; Returns: string
                            },
@@ -1040,7 +1043,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "import_source": "device"|"whatsapp"|"phone_call"|"voice_recorder"|"telegram"|"video_call"|"other","job_kind": "extract_audio"|"transcribe"|"identify_speakers"|"summarize"|"generate_minutes"|"extract_tasks","job_status": "queued"|"running"|"succeeded"|"failed"|"awaiting_quota"|"canceled","meeting_source": "recording"|"upload"|"call_import"|"note"|"transcript","meeting_status": "draft"|"recording"|"uploaded"|"queued"|"awaiting_quota"|"processing"|"ready"|"failed","minutes_status": "draft"|"approved","note_kind": "note"|"bookmark","org_role": "admin"|"manager"|"member"|"guest","recording_kind": "recording"|"import","recording_status": "uploading"|"uploaded"|"processing"|"ready"|"failed","share_permission": "viewer"|"editor","subscription_status": "active"|"trialing"|"past_due"|"canceled","task_priority": "low"|"medium"|"high"|"urgent","task_status": "awaiting_confirmation"|"todo"|"in_progress"|"waiting"|"blocked"|"done"|"canceled","theme_preference": "light"|"dark"|"system"
+            "capture_mode": "meeting"|"ideas","import_source": "device"|"whatsapp"|"phone_call"|"voice_recorder"|"telegram"|"video_call"|"other","job_kind": "extract_audio"|"transcribe"|"identify_speakers"|"summarize"|"generate_minutes"|"extract_tasks","job_status": "queued"|"running"|"succeeded"|"failed"|"awaiting_quota"|"canceled","meeting_source": "recording"|"upload"|"call_import"|"note"|"transcript","meeting_status": "draft"|"recording"|"uploaded"|"queued"|"awaiting_quota"|"processing"|"ready"|"failed","minutes_status": "draft"|"approved","note_kind": "note"|"bookmark","org_role": "admin"|"manager"|"member"|"guest","recording_kind": "recording"|"import","recording_status": "uploading"|"uploaded"|"processing"|"ready"|"failed","share_permission": "viewer"|"editor","subscription_status": "active"|"trialing"|"past_due"|"canceled","task_priority": "low"|"medium"|"high"|"urgent","task_status": "awaiting_confirmation"|"todo"|"in_progress"|"waiting"|"blocked"|"done"|"canceled","theme_preference": "light"|"dark"|"system"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1160,7 +1163,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "import_source": ["device", "whatsapp", "phone_call", "voice_recorder", "telegram", "video_call", "other"],"job_kind": ["extract_audio", "transcribe", "identify_speakers", "summarize", "generate_minutes", "extract_tasks"],"job_status": ["queued", "running", "succeeded", "failed", "awaiting_quota", "canceled"],"meeting_source": ["recording", "upload", "call_import", "note", "transcript"],"meeting_status": ["draft", "recording", "uploaded", "queued", "awaiting_quota", "processing", "ready", "failed"],"minutes_status": ["draft", "approved"],"note_kind": ["note", "bookmark"],"org_role": ["admin", "manager", "member", "guest"],"recording_kind": ["recording", "import"],"recording_status": ["uploading", "uploaded", "processing", "ready", "failed"],"share_permission": ["viewer", "editor"],"subscription_status": ["active", "trialing", "past_due", "canceled"],"task_priority": ["low", "medium", "high", "urgent"],"task_status": ["awaiting_confirmation", "todo", "in_progress", "waiting", "blocked", "done", "canceled"],"theme_preference": ["light", "dark", "system"]
+            "capture_mode": ["meeting", "ideas"],"import_source": ["device", "whatsapp", "phone_call", "voice_recorder", "telegram", "video_call", "other"],"job_kind": ["extract_audio", "transcribe", "identify_speakers", "summarize", "generate_minutes", "extract_tasks"],"job_status": ["queued", "running", "succeeded", "failed", "awaiting_quota", "canceled"],"meeting_source": ["recording", "upload", "call_import", "note", "transcript"],"meeting_status": ["draft", "recording", "uploaded", "queued", "awaiting_quota", "processing", "ready", "failed"],"minutes_status": ["draft", "approved"],"note_kind": ["note", "bookmark"],"org_role": ["admin", "manager", "member", "guest"],"recording_kind": ["recording", "import"],"recording_status": ["uploading", "uploaded", "processing", "ready", "failed"],"share_permission": ["viewer", "editor"],"subscription_status": ["active", "trialing", "past_due", "canceled"],"task_priority": ["low", "medium", "high", "urgent"],"task_status": ["awaiting_confirmation", "todo", "in_progress", "waiting", "blocked", "done", "canceled"],"theme_preference": ["light", "dark", "system"]
           }
         }
 } as const

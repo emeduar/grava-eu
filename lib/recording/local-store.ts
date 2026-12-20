@@ -1,6 +1,7 @@
 "use client";
 
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import type { CaptureMode } from "@/lib/capture-modes";
 
 /**
  * Armazenamento local da gravação (spec 5.2). Cada bloco que o MediaRecorder
@@ -33,6 +34,8 @@ export type LocalSession = {
   notes: LocalNote[];
   meetingId?: string;
   deviceLabel?: string;
+  /** Modo escolhido (Reunião ou Ideias). Sem valor = Reunião. */
+  mode?: CaptureMode;
   /** Onde a gravação começou (só com a permissão do navegador). */
   location?: { lat: number; lng: number; accuracy: number | null; capturedAt: string };
 };

@@ -66,6 +66,7 @@ const CATALOG: Record<string, Def> = {
   "meeting.favorited": { kind: "changed", text: (m) => (m.value === false ? `Tirou dos favoritos ${meetings(m)}` : `Marcou como favorita ${meetings(m)}`) },
   "meeting.archived": { kind: "changed", text: (m) => (m.value === false ? `Desarquivou ${meetings(m)}` : `Arquivou ${meetings(m)}`) },
   "meeting.moved": { kind: "changed", text: (m) => (str(m.folder) ? `Moveu ${meetings(m)} para a pasta “${str(m.folder)}”` : `Tirou ${meetings(m)} da pasta`) },
+  "meeting.mode_changed": { kind: "changed", text: (m) => `Mudou o tipo da gravação para ${m.to === "ideas" ? "Ideias" : "Reunião"}` },
   "meeting.tags_changed": { kind: "changed", text: (m) => `Mudou as etiquetas de ${meetings(m)}` },
   "meeting.trashed": { kind: "deleted", text: (m) => `Mandou para a lixeira ${meetings(m)}` },
   "meeting.restored": { kind: "changed", text: (m) => `Restaurou da lixeira ${meetings(m)}` },
