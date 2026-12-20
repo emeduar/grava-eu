@@ -46,6 +46,18 @@ export default function ProfilePage() {
 
         <Card>
           <CardHeader>
+            <CardTitle>Histórico</CardTitle>
+            <CardDescription>Veja tudo o que você criou, alterou e excluiu, com data e hora.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline">
+              <Link href="/history">Ver histórico</Link>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
             <CardTitle>Senha</CardTitle>
             <CardDescription>Troque a senha usada para entrar com e-mail e senha.</CardDescription>
           </CardHeader>

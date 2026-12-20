@@ -1,4 +1,6 @@
 import type { Database } from "@/types/database";
+import { actionsForFilter, HIDDEN_ACTIONS, type HistoryFilter } from "@/lib/audit/catalog";
+import { recordEvent } from "@/lib/audit/record";
 import { CoreError, dbError, isUuid, type Sb } from "./meetings";
 
 export const TASK_STATUSES = ["awaiting_confirmation", "todo", "in_progress", "waiting", "blocked", "done", "canceled"] as const;
@@ -107,7 +109,9 @@ export async function createTask(
     p_due_at: input.dueAt ?? undefined,
   });
   if (error) throw dbError(error);
-  return getTask(sb, data as string);
+  const task = await getTask(sb, data as string);
+  await recordEvent(sb, { action: "task.created", entityType: "action_item", entityId: task.id, metadata: { title: task.title, meeting_id: task.meetingId } });
+  return task;
 }
 
 export type TaskPatch = {
@@ -133,7 +137,14 @@ export async function updateTask(sb: Sb, id: string, patch: TaskPatch): Promise<
   if (!Object.keys(fields).length) return getTask(sb, id);
   const { error } = await sb.rpc("update_action_item", { p_id: id, p_fields: fields as Database["public"]["Functions"]["update_action_item"]["Args"]["p_fields"] });
   if (error) throw dbError(error);
-  return getTask(sb, id);
+  const task = await getTask(sb, id);
+  await recordEvent(sb, {
+    action: "task.updated",
+    entityType: "action_item",
+    entityId: id,
+    metadata: { title: task.title, meeting_id: task.meetingId, fields: Object.keys(fields) },
+  });
+  return task;
 }
 
 // ---------------------------------------------------------------------------
@@ -174,14 +185,32 @@ export async function getUsage(sb: Sb, organizationId: string) {
   };
 }
 
-export async function listAuditLogs(sb: Sb, f: { limit?: number; offset?: number; action?: string | null } = {}) {
+export async function listAuditLogs(
+  sb: Sb,
+  f: {
+    limit?: number;
+    offset?: number;
+    /** Prefixo da ação, ex.: "api." */
+    action?: string | null;
+    /** Só o que a própria pessoa fez (admins também veem os da organização sem isto). */
+    userId?: string | null;
+    /** Filtro do Histórico: alterações, exclusões ou tudo (sem ações automáticas). */
+    kind?: HistoryFilter | null;
+  } = {},
+) {
   const limit = Math.min(Math.max(f.limit ?? 50, 1), 200);
   const offset = Math.max(f.offset ?? 0, 0);
   let q = sb
     .from("audit_logs")
     .select("id, action, entity_type, entity_id, metadata, created_at, user_id", { count: "exact" })
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
   if (f.action) q = q.like("action", `${f.action.replace(/[%_\\]/g, "\\$&")}%`);
+  if (f.userId) q = q.eq("user_id", f.userId);
+  if (f.kind) {
+    const actions = actionsForFilter(f.kind);
+    q = actions ? q.in("action", actions) : q.not("action", "in", `(${HIDDEN_ACTIONS.join(",")})`);
+  }
   const { data, error, count } = await q.range(offset, offset + limit - 1);
   if (error) throw dbError(error);
   return { items: data ?? [], total: count ?? 0 };

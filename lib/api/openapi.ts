@@ -239,7 +239,7 @@ const ops: Record<string, Record<string, Op>> = {
   },
   "/search": { get: { tag: "Busca", scope: "read", summary: "Busca global", params: [{ name: "q", in: "query", description: "Texto (mín. 2 letras)", required: true }, ...page] } },
   "/chat": { post: { tag: "Busca", scope: "read", summary: "Chat com as conversas (Fase 2: responde 501)" } },
-  "/audit-logs": { get: { tag: "Conta", scope: "read", summary: "Registros de auditoria", params: [...page, { name: "action", in: "query", description: "Prefixo da ação, ex.: api." }] } },
+  "/audit-logs": { get: { tag: "Conta", scope: "read", summary: "Registros de auditoria", params: [...page, { name: "action", in: "query", description: "Prefixo da ação, ex.: api." }, { name: "kind", in: "query", description: "all | changed | deleted (mesmo filtro da tela Histórico; all esconde chamadas automáticas)" }] } },
   "/usage": { get: { tag: "Conta", scope: "read", summary: "Plano e consumo do mês" } },
 };
 
