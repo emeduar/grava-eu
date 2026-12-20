@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import { dispatchJob } from "@/lib/processing/dispatch";
+import { recordEvent } from "@/lib/audit/record";
 import { createClient } from "@/lib/supabase/server";
 
 type Fail = { ok: false; error: string };
@@ -166,13 +167,15 @@ export async function discardPendingUpload(meetingId: string): Promise<{ ok: tru
   const user = await getCurrentUser();
   if (!z.string().uuid().safeParse(meetingId).success) return { ok: false, error: "not_found" };
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("meetings")
     .delete()
     .eq("id", meetingId)
     .eq("owner_id", user.id)
-    .eq("status", "draft");
+    .eq("status", "draft")
+    .select("id, title");
   if (error) return { ok: false, error: "delete_failed" };
+  if (data?.length) await recordEvent(supabase, { action: "recording.discarded", entityType: "meeting", entityId: meetingId, metadata: { title: data[0].title } });
   revalidatePath("/import");
   return { ok: true };
 }

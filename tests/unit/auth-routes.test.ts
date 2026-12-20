@@ -5,6 +5,7 @@ describe("rotas de autenticação", () => {
   it("protege as telas internas", () => {
     expect(isProtectedPath("/dashboard")).toBe(true);
     expect(isProtectedPath("/meetings/123")).toBe(true);
+    expect(isProtectedPath("/history")).toBe(true);
     expect(isProtectedPath("/")).toBe(false);
     expect(isProtectedPath("/login")).toBe(false);
     expect(isProtectedPath("/dashboardx")).toBe(false);

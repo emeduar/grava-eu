@@ -1,0 +1,66 @@
+name: Banco — fazer backup
+
+# Baixa uma cópia do banco de produção (estrutura, dados e papéis) com a data no nome.
+# Roda ao clicar em "Run workflow" (aba Actions). O arquivo fica em "Artifacts" no fim da execução, por 90 dias.
+# O plano Gratuito do Supabase não guarda backups para baixar; esta é a cópia fora do Supabase.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: supabase db dump
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - name: Conferir segredos
+        run: |
+          if [ -z "$SUPABASE_DB_PASSWORD" ]; then echo "::error::Segredo SUPABASE_DB_PASSWORD não cadastrado no repositório."; exit 1; fi
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+      # Mesmo caminho do workflow de migrations: pooler IPv4 de São Paulo.
+      - name: Montar endereço do banco
+        env:
+          PROJECT_REF: ztrxruvxfxzrggvazycm
+          POOLER_HOST: ${{ vars.SUPABASE_POOLER_HOST }}
+        run: |
+          PASS=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"].strip(),safe=""))')
+          echo "::add-mask::$PASS"
+          HOSTS="${POOLER_HOST:-aws-0-sa-east-1.pooler.supabase.com}"
+          for host in $HOSTS; do
+            URL="postgresql://postgres.${PROJECT_REF}:${PASS}@${host}:5432/postgres"
+            if psql "$URL" -c "select 1" >/dev/null 2>/tmp/psql.err; then
+              echo "::add-mask::$URL"; echo "DB_URL=$URL" >> "$GITHUB_ENV"; echo "Conectado via $host"; exit 0
+            fi
+            echo "Tentativa $host: $(head -c 200 /tmp/psql.err)"
+          done
+          echo "::error::Não consegui conectar ao banco. Confira a senha (SUPABASE_DB_PASSWORD) e se o projeto está ativo."; exit 1
+      - name: Gerar backup
+        run: |
+          NOME="grava-eu-banco-$(TZ=America/Sao_Paulo date +%Y-%m-%d-%Hh%M)"
+          mkdir -p "$NOME"
+          supabase db dump --db-url "$DB_URL" -f "$NOME/1-papeis.sql" --role-only
+          supabase db dump --db-url "$DB_URL" -f "$NOME/2-estrutura.sql"
+          supabase db dump --db-url "$DB_URL" -f "$NOME/3-dados.sql" --use-copy --data-only
+          cat > "$NOME/LEIA-ME.txt" <<TXT
+          Backup do banco do Grava Eu (Supabase, projeto ztrxruvxfxzrggvazycm), gerado em $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M') (horário de Brasília).
+          1-papeis.sql: papéis do banco. 2-estrutura.sql: tabelas, funções e regras de acesso. 3-dados.sql: os dados.
+          Não inclui os arquivos de áudio (ficam no Storage). Guarde este arquivo em lugar seguro: ele tem dados pessoais.
+          Para restaurar: psql "<endereço do banco novo>" -f 1-papeis.sql -f 2-estrutura.sql -f 3-dados.sql
+          TXT
+          ls -la "$NOME"
+          echo "NOME=$NOME" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NOME }}
+          path: ${{ env.NOME }}
+          retention-days: 90

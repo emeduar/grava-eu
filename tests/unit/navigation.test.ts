@@ -7,6 +7,11 @@ describe("navegação", () => {
     expect(visibleNavItems("mobile").map((i) => i.label)).toEqual(["Início", "Conversas", "Gravar", "Tarefas", "Perfil"]);
   });
 
+  it("Histórico aparece no menu do computador e no Perfil do celular", () => {
+    expect(visibleNavItems("desktop").map((i) => i.label)).toContain("Histórico");
+    expect(visibleNavItems("mobile").map((i) => i.label)).not.toContain("Histórico");
+  });
+
   it("oculta telas desativadas ou de fases futuras", () => {
     const extra: NavItem[] = [
       ...NAV_ITEMS,
