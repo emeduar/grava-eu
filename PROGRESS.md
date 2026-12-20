@@ -1,6 +1,6 @@
 # PROGRESS — Grava Eu
 
-Atualizado em: 12/12/2026 · Etapa atual: **4 — Organização, API REST e MCP** (pronto e verificado no CI; falta publicar e ligar as chaves)
+Atualizado em: 20/12/2026 · Etapa atual: **Aula 12 — Histórico, versão v1.0 e backup** (Fase 1 publicada em https://grava-eu.vercel.app)
 
 Percentuais medem o que foi implementado **e verificado** em relação ao escopo do MVP (Fase 1).
 
@@ -23,7 +23,14 @@ Percentuais medem o que foi implementado **e verificado** em relação ao escopo
 | Segurança | RLS, Storage privado com URLs temporárias, integridade SHA-256, limites no banco | 35% |
 | Testes | Unidade, banco (RLS, captura, documentos, organização), ponta a ponta com prints das telas | 60% |
 | GitHub | Repositório privado com main/develop e CI | 80% |
-| Vercel | Bloqueado: conta/projeto não criados | 0% |
+| Vercel | Publicado: a main vai para https://grava-eu.vercel.app | 100% |
+
+## Histórico (20/12/2026)
+
+- Tela **Histórico** (`/history`, menu lateral e cartão no Perfil): tudo o que a pessoa criou, alterou e excluiu, agrupado por dia, com hora e filtros **Tudo / Alterações / Exclusões**. Cada item leva para a conversa quando ela ainda existe.
+- Registro em `audit_logs` (função `log_event`, sem mudar o banco) para: renomear, favoritar, arquivar, mover, etiquetar, lixeira, restaurar e excluir conversas; criar/renomear/apagar pastas e etiquetas; criar/alterar/excluir tarefas; correções na transcrição e em "quem falou"; versões e cabeçalho da ata; links públicos; local; descartar envio. Vale para o app, a API e o MCP.
+- `GET /api/v1/audit-logs?kind=changed|deleted|all` usa o mesmo filtro.
+- Testes: `tests/unit/history.test.ts` e `tests/e2e/history.spec.ts` (inclui conferir que outra conta não vê o histórico).
 
 ## Etapa 4 — o que foi entregue (12/12/2026)
 

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import { reverseGeocode } from "@/lib/location/geocode";
+import { recordEvent } from "@/lib/audit/record";
 import { createClient } from "@/lib/supabase/server";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -52,8 +53,9 @@ export async function clearMeetingLocation(meetingId: string): Promise<Result> {
   if (!z.uuid().safeParse(meetingId).success) return { ok: false, error: "Conversa inválida." };
   const user = await getCurrentUser();
   const sb = await createClient();
-  const { error } = await sb.from("meeting_locations").delete().eq("meeting_id", meetingId).eq("owner_id", user.id);
+  const { data, error } = await sb.from("meeting_locations").delete().eq("meeting_id", meetingId).eq("owner_id", user.id).select("meeting_id");
   if (error) return { ok: false, error: "Não foi possível apagar a localização." };
+  if (data?.length) await recordEvent(sb, { action: "location.removed", entityType: "meeting", entityId: meetingId });
   revalidatePath(`/meetings/${meetingId}`);
   revalidatePath("/meetings");
   return { ok: true };

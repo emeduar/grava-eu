@@ -5,6 +5,7 @@ export const PROTECTED_PREFIXES = [
   "/tasks",
   "/profile",
   "/import",
+  "/history",
   "/onboarding",
   "/reset-password",
 ] as const;
