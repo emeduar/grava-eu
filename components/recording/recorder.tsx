@@ -13,6 +13,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Lock,
   ShieldCheck,
   Square,
   Trash2,
@@ -79,6 +80,8 @@ function defaultTitle() {
 
 type WakeLockSentinelLike = { release: () => Promise<void> };
 
+const CONSENT_REQUIRED_MESSAGE = "Confirme que os participantes foram avisados antes de gravar.";
+
 export function Recorder({
   organizationId,
   userId,
@@ -96,6 +99,8 @@ export function Recorder({
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [consent, setConsent] = useState(false);
+  const consentRef = useRef<HTMLInputElement>(null);
+  const [playbackFailed, setPlaybackFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -241,6 +246,7 @@ export function Recorder({
     setProgress(0);
     try {
       const { meetingId, blob } = await uploadLocalSession(session, { onStage: setStage, onProgress: setProgress });
+      setPlaybackFailed(false);
       setResult({ url: URL.createObjectURL(blob), meetingId });
       setPhase("done");
       toast.success("Gravação salva na nuvem.");
@@ -267,7 +273,9 @@ export function Recorder({
     setError(null);
     setUploadError(null);
     if (!consent) {
-      setError("Confirme que os participantes foram avisados antes de gravar.");
+      setError(CONSENT_REQUIRED_MESSAGE);
+      consentRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      consentRef.current?.focus({ preventScroll: true });
       return;
     }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
@@ -624,9 +632,18 @@ export function Recorder({
                 onClick={start}
                 disabled={phase === "starting"}
                 aria-label="Iniciar gravação"
-                className="bg-record ring-record/20 focus-visible:ring-limao grid size-20 place-items-center rounded-full text-white shadow-xl ring-8 transition-transform hover:scale-105 active:scale-95 disabled:opacity-60"
+                aria-describedby={consent ? undefined : "rec-consent-hint"}
+                className={cn(
+                  "bg-record ring-record/20 focus-visible:ring-limao relative grid size-20 place-items-center rounded-full text-white shadow-xl ring-8 transition-transform hover:scale-105 active:scale-95 disabled:opacity-60",
+                  !consent && "opacity-60 hover:scale-100",
+                )}
               >
                 <Mic className="size-8" aria-hidden />
+                {!consent ? (
+                  <span className="bg-gelo text-profundo absolute -right-1 -bottom-1 grid size-7 place-items-center rounded-full shadow">
+                    <Lock className="size-4" aria-hidden />
+                  </span>
+                ) : null}
               </button>
             ) : null}
             {active ? (
@@ -665,6 +682,12 @@ export function Recorder({
           {active ? (
             <p className="text-gelo/60 text-xs">Cada trecho é salvo neste aparelho a cada 2 segundos.</p>
           ) : null}
+          {(phase === "idle" || phase === "starting") && !consent ? (
+            <p id="rec-consent-hint" className="text-gelo flex max-w-sm items-center gap-2 text-sm">
+              <Lock className="text-limao size-4 shrink-0" aria-hidden />
+              Para liberar a gravação, avise os participantes e marque a confirmação logo abaixo.
+            </p>
+          ) : null}
         </div>
       </section>
 
@@ -684,7 +707,11 @@ export function Recorder({
             <span
               className={cn(
                 "size-2 rounded-full",
-                live.status === "live" ? "bg-record animate-pulse" : live.status === "error" ? "bg-amber-500" : "bg-muted-foreground",
+                live.status === "live"
+                  ? "bg-record animate-pulse"
+                  : live.status === "error"
+                    ? "bg-amber-500"
+                    : "bg-muted-foreground",
               )}
               aria-hidden
             />
@@ -738,26 +765,58 @@ export function Recorder({
               </select>
             </div>
           ) : null}
-          <div className="flex items-start gap-3">
-            <ShieldCheck className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
-            <div className="space-y-2 text-sm">
-              <p className="font-medium">Avise quem vai participar</p>
-              <p className="text-muted-foreground">Leia em voz alta ou cole no chat da reunião:</p>
-              <blockquote className="bg-muted text-foreground rounded-xl p-3">“{CONSENT_NOTICE_TEXT}”</blockquote>
-              <Button type="button" variant="ghost" size="sm" onClick={copyNotice}>
-                <Copy aria-hidden /> Copiar aviso
-              </Button>
+          <div
+            role="group"
+            aria-labelledby="rec-consent-title"
+            className={cn(
+              "space-y-3 rounded-2xl border-2 p-4 transition-colors",
+              consent ? "border-success/60 bg-success/5" : "border-primary bg-secondary",
+            )}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="rec-consent-title" className="flex items-center gap-2 text-base font-semibold">
+                <ShieldCheck className={cn("size-6 shrink-0", consent ? "text-success" : "text-primary")} aria-hidden />
+                Avise quem vai participar
+              </h2>
+              <span
+                className={cn(
+                  "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                  consent ? "bg-success dark:text-profundo text-white" : "bg-accent text-accent-foreground",
+                )}
+              >
+                {consent ? "Confirmado" : "Obrigatório"}
+              </span>
             </div>
+            <p className="text-sm">
+              Antes de gravar, leia este aviso em voz alta ou cole no chat da reunião. É a lei: as pessoas precisam
+              saber que estão sendo gravadas.
+            </p>
+            <blockquote className="bg-card text-foreground rounded-xl border p-3 text-sm">
+              “{CONSENT_NOTICE_TEXT}”
+            </blockquote>
+            <Button type="button" variant="outline" size="sm" onClick={copyNotice}>
+              <Copy aria-hidden /> Copiar aviso
+            </Button>
+            <label
+              className={cn(
+                "bg-card flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3 text-sm font-medium",
+                consent ? "border-success" : "border-primary",
+              )}
+            >
+              <input
+                ref={consentRef}
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => {
+                  setConsent(e.target.checked);
+                  if (e.target.checked) setError((err) => (err === CONSENT_REQUIRED_MESSAGE ? null : err));
+                }}
+                aria-required="true"
+                className="accent-primary mt-0.5 size-5 shrink-0"
+              />
+              <span>Informei os participantes e tenho autorização para gravar esta conversa.</span>
+            </label>
           </div>
-          <label className="flex items-start gap-3 text-sm">
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-              className="accent-primary mt-0.5 size-4 shrink-0"
-            />
-            <span>Informei os participantes e tenho autorização para gravar esta conversa.</span>
-          </label>
           <label className="flex items-start gap-3 text-sm">
             <input
               type="checkbox"
@@ -765,7 +824,9 @@ export function Recorder({
               onChange={(e) => setMusicMode(e.target.checked)}
               className="accent-primary mt-0.5 size-4 shrink-0"
             />
-            <span>Gravar música e som ambiente (som original, sem ajustes automáticos, em estéreo e com mais qualidade).</span>
+            <span>
+              Gravar música e som ambiente (som original, sem ajustes automáticos, em estéreo e com mais qualidade).
+            </span>
           </label>
           {liveTranscription ? (
             <label className="flex items-start gap-3 text-sm">
@@ -902,10 +963,17 @@ export function Recorder({
       {phase === "done" && result ? (
         <section className="bg-card shadow-soft space-y-4 rounded-2xl border p-5">
           <p className="font-medium">Ouça sua gravação</p>
-          <audio controls src={result.url} className="w-full" />
+          {playbackFailed ? (
+            <p className="bg-muted rounded-xl p-3 text-sm">
+              Este navegador não conseguiu tocar a prévia, mas a gravação foi salva normalmente. Você pode ouvir na
+              conversa.
+            </p>
+          ) : (
+            <audio controls src={result.url} onError={() => setPlaybackFailed(true)} className="w-full" />
+          )}
           <p className="text-muted-foreground text-sm">
-            A gravação foi salva com segurança. Agora o Grava Eu prepara o áudio; a transcrição e o resumo chegam na
-            próxima etapa do produto.
+            A gravação foi salva com segurança. Agora o Grava Eu prepara o áudio e gera a transcrição, o resumo e o
+            plano de ação. Acompanhe tudo em Abrir conversa.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button asChild>

@@ -28,6 +28,25 @@ describe("formatação", () => {
   it("escolhe formato de áudio suportado", () => {
     expect(pickMimeType((t) => t === "audio/mp4")).toBe("audio/mp4");
     expect(pickMimeType(() => false)).toBeUndefined();
+    // Safari do iPhone: grava WebM mas não toca; deve escolher MP4
+    expect(
+      pickMimeType(
+        () => true,
+        (t) => t.startsWith("audio/mp4"),
+      ),
+    ).toBe("audio/mp4;codecs=mp4a.40.2");
+    expect(
+      pickMimeType(
+        () => true,
+        () => true,
+      ),
+    ).toBe("audio/webm;codecs=opus");
+    expect(
+      pickMimeType(
+        (t) => t === "audio/webm",
+        () => false,
+      ),
+    ).toBe("audio/webm");
     expect(extensionFor("audio/mp4")).toBe("m4a");
     expect(extensionFor("audio/webm;codecs=opus")).toBe("webm");
   });
