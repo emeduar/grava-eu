@@ -34,6 +34,8 @@ import {
 } from "@/lib/media/formats";
 import { PipelineError, runUploadPipeline, type PipelineStage } from "@/lib/upload/pipeline";
 import { cn } from "@/lib/utils";
+import { formatMinutes } from "@/lib/format";
+import type { UsageSummary } from "@/lib/data/dashboard";
 
 type ItemStatus = "queued" | "hashing" | "uploading" | "confirming" | "done" | "duplicate" | "error" | "canceled";
 
@@ -99,7 +101,15 @@ function stageToStatus(s: PipelineStage): ItemStatus {
   return "uploading";
 }
 
-export function ImportCenter({ limits, interrupted }: { limits: FileLimits; interrupted: InterruptedUpload[] }) {
+export function ImportCenter({
+  limits,
+  interrupted,
+  usage,
+}: {
+  limits: FileLimits;
+  interrupted: InterruptedUpload[];
+  usage: UsageSummary | null;
+}) {
   const router = useRouter();
   const [items, setItems] = useState<Item[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -317,6 +327,12 @@ export function ImportCenter({ limits, interrupted }: { limits: FileLimits; inte
             MP3, M4A, WAV, OGG, OPUS (WhatsApp), AAC, FLAC, MP4, MOV, WEBM, MKV · até {formatBytes(limits.maxFileBytes)}{" "}
             e 4 horas por arquivo · até {limits.maxBatchFiles} por vez
           </p>
+          {usage ? (
+            <p className="text-muted-foreground text-sm">
+              Restam {formatMinutes(Math.max(usage.minutesLimitSeconds - usage.minutesUsedSeconds, 0))} de transcrição neste mês
+              (plano {usage.planName}).
+            </p>
+          ) : null}
         </div>
         <input
           ref={inputRef}

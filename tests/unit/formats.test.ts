@@ -8,7 +8,7 @@ import {
   uploadErrorMessage,
   validateFile,
 } from "@/lib/media/formats";
-import { isProcessingActive, jobStatusText } from "@/lib/meeting-status";
+import { isProcessingActive, jobStatusText, meetingStatusText } from "@/lib/meeting-status";
 
 const limits = { maxFileBytes: 1024 ** 3, maxDurationSeconds: 4 * 3600, maxBatchFiles: 50 };
 
@@ -20,6 +20,8 @@ describe("formatos de importação", () => {
     expect(normalizeMime("zoom.mov", "")).toBe("video/quicktime");
     expect(normalizeMime("sem-extensao", "audio/x-m4a")).toBe("audio/mp4");
     expect(normalizeMime("planilha.txt", "text/plain")).toBeNull();
+    expect(normalizeMime("auth.spec.ts", "video/mp2t")).toBeNull();
+    expect(normalizeMime("arquivo.exe", "audio/ogg")).toBeNull();
   });
 
   it("detecta a origem pelo nome do arquivo", () => {
@@ -64,6 +66,11 @@ describe("formatos de importação", () => {
 });
 
 describe("status do processamento", () => {
+  it("distingue a análise de uma transcrição importada da espera pela transcrição do áudio", () => {
+    expect(meetingStatusText("queued", "transcript").label).toBe("Gerando documentos");
+    expect(meetingStatusText("queued", "meeting", "ready").label).toBe("Áudio pronto");
+    expect(meetingStatusText("queued", "meeting").label).toBe("Aguardando transcrição");
+  });
   it("explica quando falta ligar o serviço", () => {
     expect(jobStatusText("transcribe", "queued", { transcription: false, ai: false })).toMatch(/falta a chave/);
     expect(jobStatusText("summarize", "queued", { transcription: true, ai: false })).toMatch(/IA/);
