@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getInterruptedUploads } from "@/lib/data/meetings";
+import { getUsageSummary } from "@/lib/data/dashboard";
 import { getPlanLimits } from "@/lib/data/plan";
 
 export const metadata: Metadata = { title: "Importar" };
@@ -41,6 +42,10 @@ export default function ImportPage() {
 
 async function ImportLoader() {
   const user = await getCurrentUser();
-  const [limits, interrupted] = await Promise.all([getPlanLimits(user), getInterruptedUploads(user)]);
-  return <ImportCenter limits={limits} interrupted={interrupted} />;
+  const [limits, interrupted, usage] = await Promise.all([
+    getPlanLimits(user),
+    getInterruptedUploads(user),
+    getUsageSummary(user),
+  ]);
+  return <ImportCenter limits={limits} interrupted={interrupted} usage={usage} />;
 }

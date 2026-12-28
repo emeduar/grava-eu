@@ -149,6 +149,20 @@ describe("renderMinutesMarkdown — ata formal", () => {
     expect(section.indexOf("Talvez")).toBeGreaterThan(section.indexOf("Sugestões"));
   });
 
+  it("remove decisões repetidas quando a ata reescreve a mesma ideia", () => {
+    const paraphrased = {
+      ...ANALYSIS,
+      decisoes: [{ descricao: "Revisar a proposta e separar o suporte", tipo: "decisao" as const, evidencias: ["s11"] }],
+      ata: {
+        ...ANALYSIS.ata,
+        deliberacoes: [{ descricao: "Separar o suporte da proposta e revisar a proposta comercial.", evidencias: ["s11"] }],
+      },
+    };
+    const rendered = renderMinutesMarkdown(paraphrased, CTX);
+    const section = rendered.split("## 4. Deliberações")[1].split("## 5.")[0];
+    expect(section.match(/proposta/gi)).toHaveLength(1);
+  });
+
   it("plano de ação em tabela com prazo formatado ou dito", () => {
     expect(md).toContain("| Atividade | Responsável | Prazo |");
     expect(md).toContain("| Enviar o contrato | Mariana Silva | 11/12/2026 |");

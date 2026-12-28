@@ -176,11 +176,28 @@ type Item = { descricao: string };
 
 function decisionsBlock(analysis: MeetingAnalysis, voting: boolean): string {
   const seen = new Set<string>();
-  const key = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+  const normalize = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase("pt-BR")
+      .replace(/[^a-z0-9 ]/g, " ")
+      .split(/\s+/)
+      .filter((word) => word.length > 2 && !DECISION_STOP_WORDS.has(word));
+  const isDuplicate = (text: string, previous: string[]) => {
+    const words = new Set(normalize(text));
+    if (!words.size) return false;
+    return previous.some((prior) => {
+      const other = new Set(normalize(prior));
+      if (!other.size) return false;
+      const shared = [...words].filter((word) => other.has(word)).length;
+      return shared / Math.min(words.size, other.size) >= 0.8;
+    });
+  };
   const decided: string[] = [];
   for (const d of [...analysis.decisoes.filter((x) => x.tipo === "decisao"), ...analysis.ata.deliberacoes]) {
-    const k = key(d.descricao);
-    if (!k || seen.has(k)) continue;
+    const k = d.descricao.toLowerCase().replace(/\s+/g, " ").trim();
+    if (!k || seen.has(k) || isDuplicate(d.descricao, decided)) continue;
     seen.add(k);
     decided.push(d.descricao);
   }
@@ -196,6 +213,11 @@ function decisionsBlock(analysis: MeetingAnalysis, voting: boolean): string {
   }
   return parts.join("\n\n");
 }
+
+const DECISION_STOP_WORDS = new Set([
+  "a", "as", "ao", "aos", "com", "da", "das", "de", "do", "dos", "e", "em", "na", "nas", "no", "nos",
+  "o", "os", "para", "pela", "pelas", "pelo", "pelos", "por", "um", "uma", "uns", "umas",
+]);
 
 function actionPlanBlock(analysis: MeetingAnalysis, tasks: MinutesTask[] | undefined): string {
   const rows = tasks

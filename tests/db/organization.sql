@@ -30,6 +30,14 @@ begin
   end if;
   select count(*) into v_n from public.meetings where id = v_m and source = 'transcript' and status = 'ready' and duration_seconds = 9;
   if v_n <> 1 then raise exception 'conversa importada com dados errados'; end if;
+  select count(*) into v_n
+  from public.meeting_speakers s
+  join public.participants p on p.id = s.participant_id
+  where s.meeting_id = v_m and p.name in ('Gil', 'Ivo');
+  if v_n <> 2 then raise exception 'nomes explícitos da transcrição não foram associados: %', v_n; end if;
+  select count(*) into v_n from public.meeting_speakers s
+  where s.meeting_id = v_m and s.label = 'Participante 3' and s.participant_id is null;
+  if v_n <> 1 then raise exception 'voz sem nome recebeu identidade inventada'; end if;
   insert into t values ('m1', v_m::text);
 
   -- Com análise: cria o job de resumo (sem gastar transcrição)
