@@ -17,7 +17,7 @@ import { getMeetingDocuments } from "@/lib/data/documents";
 import { aiConfigStatus } from "@/lib/ai/provider";
 import { transcriptionConfigStatus } from "@/lib/transcription";
 import { formatBytes, SOURCE_LABELS, type ImportSource } from "@/lib/media/formats";
-import { MEETING_STATUS } from "@/lib/meeting-status";
+import { meetingStatusText } from "@/lib/meeting-status";
 import { formatClock } from "@/lib/audio/recorder";
 import { mapUrl } from "@/lib/location/map-url";
 
@@ -87,10 +87,7 @@ function fmtDate(iso: string | null, timeZone: string) {
 }
 
 function Header({ meeting, timeZone }: { meeting: MeetingDetail; timeZone: string }) {
-  const st =
-    meeting.status === "queued" && meeting.recording?.status === "ready"
-      ? { label: "Áudio pronto", tone: "accent" as const }
-      : (MEETING_STATUS[meeting.status] ?? { label: meeting.status, tone: "outline" as const });
+  const st = meetingStatusText(meeting.status, meeting.source, meeting.recording?.status);
   const source = meeting.recording
     ? SOURCE_LABELS[meeting.recording.source as ImportSource]
     : meeting.source === "transcript"
