@@ -93,7 +93,13 @@ export async function authenticateRequest(headers: Headers, via: "api" | "mcp"):
     p_via: via,
     p_limit: RATE_LIMIT_PER_MINUTE,
   });
-  if (error) return { status: 500, code: "internal", message: "Falha ao validar a chave." };
+  if (error) {
+    console.error("[api] authenticate_api_key RPC failed", {
+      code: error.code,
+      message: error.message,
+    });
+    return { status: 500, code: "internal", message: "Falha ao validar a chave." };
+  }
   const r = data as {
     ok: boolean;
     reason?: string;
