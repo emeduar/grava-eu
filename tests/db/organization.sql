@@ -193,6 +193,9 @@ set local role service_role;
 do $$
 declare r jsonb; v_hash text := (select v from t where k = 'hash');
 begin
+  if not has_function_privilege('service_role', 'public.authenticate_api_key(text,text,integer)', 'EXECUTE') then
+    raise exception 'service_role sem EXECUTE em authenticate_api_key';
+  end if;
   r := public.authenticate_api_key(v_hash, 'mcp', 2);
   if (r ->> 'ok')::boolean is not true or r ->> 'user_id' <> '77777777-7777-7777-7777-777777777777' or r ->> 'email' <> 'gil@teste.local'
      or (r ->> 'allowed')::boolean is not true or r -> 'scopes' <> '["read"]'::jsonb then
