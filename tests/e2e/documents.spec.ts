@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import fs from "node:fs/promises";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -40,6 +41,28 @@ async function login(page: Page, email: string) {
 
 test.describe("transcrição, participantes e documentos", () => {
   test.describe.configure({ timeout: 120_000 });
+
+  test("exporta os dados e permite excluir a conta de teste após reautenticar", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "Fluxo de privacidade roda no desktop.");
+    const { email } = seedMeeting();
+    await login(page, email);
+    await page.goto("/profile");
+
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Exportar meus dados" }).click();
+    const download = await downloadPromise;
+    const downloadPath = await download.path();
+    expect(downloadPath).toBeTruthy();
+    const exported = JSON.parse(await fs.readFile(downloadPath!, "utf8")) as { exportedAt: string; meetings: unknown[] };
+    expect(exported.exportedAt).toBeTruthy();
+    expect(Array.isArray(exported.meetings)).toBe(true);
+
+    await page.getByLabel("Senha atual").fill("SenhaForte123!");
+    await page.getByLabel("Digite EXCLUIR para confirmar").fill("EXCLUIR");
+    await page.getByRole("button", { name: "Excluir conta permanentemente" }).click();
+    await expect(page.getByText("Conta excluída.")).toBeVisible();
+    await page.waitForURL("/");
+  });
 
   test("identifica participante, confere evidência, aprova e exporta a ata, compartilha", async ({ page, browser }) => {
     const { email, meetingId } = seedMeeting();
