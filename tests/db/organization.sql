@@ -18,6 +18,28 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"77777777-7777-7777-7777-777777777777","role":"authenticated","email":"gil@teste.local"}', true);
 
 do $$
+declare v_org uuid; v_other uuid;
+begin
+  select default_organization_id into v_org from public.profiles where id = '77777777-7777-7777-7777-777777777777';
+  select default_organization_id into v_other from public.profiles where id = '88888888-8888-8888-8888-888888888888';
+  update public.profiles set default_organization_id = v_other where id = '77777777-7777-7777-7777-777777777777';
+  if (select default_organization_id from public.profiles where id = '77777777-7777-7777-7777-777777777777') is distinct from v_org then
+    raise exception 'usuário alterou sua organização padrão';
+  end if;
+  begin
+    insert into public.organization_members (organization_id, user_id, role) values (v_org, '88888888-8888-8888-8888-888888888888', 'member');
+    raise exception 'usuário adicionou membro sem convite';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.log_event('audit.event.invented', v_org);
+    raise exception 'log_event aceitou uma ação inventada';
+  exception when invalid_parameter_value then null;
+  end;
+  raise notice 'OK: organização padrão, convite de membros e catálogo de auditoria protegidos';
+end $$;
+
+do $$
 declare r jsonb; v_m uuid; v_n int;
 begin
   r := public.import_transcript('Reunião de locação', now() - interval '1 day', jsonb_build_object('format', 'srt', 'segments', jsonb_build_array(

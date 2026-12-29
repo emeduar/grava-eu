@@ -60,6 +60,11 @@ begin
   select default_organization_id into v_org from public.profiles where id = '11111111-1111-1111-1111-111111111111';
   insert into public.meetings (organization_id, owner_id, title) values (v_org, '11111111-1111-1111-1111-111111111111', 'Reunião da Ana');
   insert into public.action_items (organization_id, created_by, title) values (v_org, '11111111-1111-1111-1111-111111111111', 'Tarefa da Ana');
+  begin
+    delete from public.meetings where owner_id = '11111111-1111-1111-1111-111111111111';
+    raise exception 'FALHA: exclusão física direta de conversa passou';
+  exception when insufficient_privilege then null;
+  end;
   select count(*) into n from public.meetings;
   if n <> 1 then raise exception 'Ana deveria ver a própria conversa'; end if;
 
@@ -105,8 +110,13 @@ begin
   exception when insufficient_privilege then null;
   end;
 
-  -- Registro de evento pela função controlada funciona
-  perform public.log_event('test.event', v_org);
+  -- Registro de evento conhecido funciona; nome inventado é rejeitado
+  perform public.log_event('onboarding.completed', v_org);
+  begin
+    perform public.log_event('test.event', v_org);
+    raise exception 'FALHA: ação de auditoria inventada passou';
+  exception when invalid_parameter_value then null;
+  end;
 
   raise notice 'OK: escrita isolada, sem escalonamento de privilégio';
 end $$;
