@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
 import pdfmake from "pdfmake";
 import { parseMarkdown, plainText, type Block, type InlineRun, type ListItem, type Signature } from "./markdown-ast";
 import { BRAND, type ExportOptions } from "./types";
@@ -9,10 +8,8 @@ import { BRAND, type ExportOptions } from "./types";
  * Geração de PDF no servidor com pdfmake 0.3 (API Node: `setFonts` +
  * `createPdf(...).getBuffer()`).
  *
- * Next.js: o pdfmake/pdfkit leem arquivos de dados via `fs`/`__dirname`, então
- * o pacote não deve ser empacotado pelo bundler. Em next.config:
- *   serverExternalPackages: ["pdfmake"]
- * e, para o deploy (output file tracing não enxerga os .ttf):
+ * Next.js: o pacote deve ser empacotado pelo bundler para evitar incompatibilidade
+ * CommonJS/ESM do pdfkit/fontkit no runtime da Vercel. Para o deploy, incluir:
  *   outputFileTracingIncludes: { "/**": ["./node_modules/pdfmake/fonts/Roboto/**"] }
  * A rota deve usar `export const runtime = "nodejs"`.
  *
@@ -44,26 +41,12 @@ const FONT_FILES = {
   bolditalics: "Roboto-MediumItalic.ttf",
 } as const;
 
-function fontDirCandidates(): string[] {
-  const candidates: string[] = [];
-  const override = process.env.PDF_FONTS_DIR;
-  if (override) candidates.push(override);
-  candidates.push(path.join(process.cwd(), "node_modules", "pdfmake", "fonts", "Roboto"));
-  try {
-    const req = createRequire(path.join(process.cwd(), "package.json"));
-    candidates.push(path.join(path.dirname(req.resolve("pdfmake/package.json")), "fonts", "Roboto"));
-  } catch {
-    // ignorado: tenta os demais caminhos
-  }
-  return candidates;
-}
-
 let fontsReady = false;
 
 function ensureFonts(): void {
   if (fontsReady) return;
-  const dir = fontDirCandidates().find((d) => fs.existsSync(path.join(d, FONT_FILES.normal)));
-  if (!dir) {
+  const dir = path.join(process.cwd(), "node_modules", "pdfmake", "fonts", "Roboto");
+  if (!fs.existsSync(path.join(dir, FONT_FILES.normal))) {
     throw new Error("Fontes Roboto do pdfmake não encontradas (node_modules/pdfmake/fonts/Roboto).");
   }
   const vfs = pdfmake.sharedVirtualfs;

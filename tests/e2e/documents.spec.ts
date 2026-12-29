@@ -134,6 +134,27 @@ test.describe("transcrição, participantes e documentos", () => {
     await p2.goto(link);
     await expect(p2.getByText("Compartilhado com você · somente leitura")).toBeVisible();
     await expect(p2.getByText("Ata aprovada")).toBeVisible();
+    const token = new URL(link).pathname.split("/").pop();
+    expect(token).toMatch(/^[0-9a-f]{48}$/);
+
+    // Links públicos devem carregar o módulo e exportar cada formato.
+    for (const [format, type] of [
+      ["pdf", "application/pdf"],
+      ["docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+      ["md", "text/markdown"],
+    ] as const) {
+      const res = await p2.request.get(`/s/${token}/export?format=${format}`);
+      expect(res.status()).toBe(200);
+      expect(res.headers()["content-type"]).toContain(type);
+      expect((await res.body()).length).toBeGreaterThan(0);
+    }
     await anon.close();
+  });
+
+  test("exportação de link inválido devolve erro de cliente, não 500", async ({ request }) => {
+    const malformed = await request.get("/s/invalid-token/export?format=pdf");
+    expect(malformed.status()).toBe(400);
+    const unknown = await request.get("/s/000000000000000000000000000000000000000000000000/export?format=pdf");
+    expect(unknown.status()).toBe(404);
   });
 });
