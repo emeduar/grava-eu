@@ -3,6 +3,7 @@ name: Banco — fazer backup
 # Baixa uma cópia do banco de produção (estrutura, dados e papéis) com a data no nome.
 # Roda ao clicar em "Run workflow" (aba Actions). O arquivo fica em "Artifacts" no fim da execução, por 90 dias.
 # O plano Gratuito do Supabase não guarda backups para baixar; esta é a cópia fora do Supabase.
+# O dump contém dados pessoais e não pode ser publicado como artifact em repositório público.
 on:
   workflow_dispatch:
 
@@ -16,6 +17,7 @@ concurrency:
 jobs:
   backup:
     name: supabase db dump
+    if: github.event.repository.private == true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
