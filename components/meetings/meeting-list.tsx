@@ -1,7 +1,7 @@
 import { ChevronRight, FileAudio, Mic, NotebookPen, Phone } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { MEETING_STATUS } from "@/lib/meeting-status";
+import { meetingStatusText } from "@/lib/meeting-status";
 import type { RecentMeeting } from "@/lib/data/dashboard";
 
 const SOURCE_ICON = { recording: Mic, upload: FileAudio, call_import: Phone, note: NotebookPen } as const;
@@ -36,11 +36,10 @@ export function MeetingList({ meetings, timeZone }: { meetings: RecentMeeting[];
                 <p className="truncate font-medium">{m.title}</p>
                 <p className="text-muted-foreground text-[13px]">{describe(m, timeZone)}</p>
               </div>
-              {m.status !== "ready" ? (
-                <Badge variant={MEETING_STATUS[m.status]?.tone ?? "outline"}>
-                  {MEETING_STATUS[m.status]?.label ?? m.status}
-                </Badge>
-              ) : null}
+              {m.status !== "ready" ? (() => {
+                const status = meetingStatusText(m.status, m.source);
+                return <Badge variant={status.tone}>{status.label}</Badge>;
+              })() : null}
               <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
             </Link>
           </li>

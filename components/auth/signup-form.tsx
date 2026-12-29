@@ -7,11 +7,9 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Field } from "@/components/auth/field";
-import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import { createClient } from "@/lib/supabase/client";
 import { authErrorMessage, signupSchema, type SignupInput } from "@/lib/validation/auth";
 
@@ -62,8 +60,6 @@ export function SignupForm({ disabled }: { disabled?: boolean }) {
 
   return (
     <div className="space-y-6">
-      <OAuthButtons disabled={disabled} />
-      <Separator label="ou crie com e-mail" />
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
         <Field id="fullName" label="Nome completo" error={errors.fullName?.message}>
           <Input
@@ -88,7 +84,7 @@ export function SignupForm({ disabled }: { disabled?: boolean }) {
             {...form.register("email")}
           />
         </Field>
-        <Field id="password" label="Senha" error={errors.password?.message} hint="Mínimo de 8 caracteres, com letras e números.">
+        <Field id="password" label="Senha" error={errors.password?.message} hint="Use 12 caracteres ou mais, com maiúsculas, minúsculas, números e símbolos.">
           <Input
             id="password"
             type="password"
@@ -109,7 +105,7 @@ export function SignupForm({ disabled }: { disabled?: boolean }) {
               {...form.register("acceptTerms")}
             />
             <span>
-              Li e aceito os Termos de uso e a Política de privacidade, e entendo que devo avisar os participantes antes de gravar uma conversa.
+              Li e aceito os <a className="text-primary underline" href="/termos" target="_blank" rel="noreferrer">Termos de uso</a> e a <a className="text-primary underline" href="/privacidade" target="_blank" rel="noreferrer">Política de privacidade</a>, e entendo que devo avisar os participantes antes de gravar uma conversa.
             </span>
           </label>
           {errors.acceptTerms ? (

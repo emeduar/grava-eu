@@ -3,10 +3,14 @@ import { z } from "zod";
 const email = z.string().trim().min(1, "Informe seu e-mail.").email("E-mail inválido.");
 const password = z
   .string()
-  .min(8, "A senha precisa de pelo menos 8 caracteres.")
+  .min(12, "A senha precisa de pelo menos 12 caracteres.")
   .max(72, "A senha pode ter no máximo 72 caracteres.")
-  .regex(/[A-Za-z]/, "Use pelo menos uma letra.")
-  .regex(/\d/, "Use pelo menos um número.");
+  .regex(/[a-z]/, "Use pelo menos uma letra minúscula.")
+  .regex(/[A-Z]/, "Use pelo menos uma letra maiúscula.")
+  .regex(/\d/, "Use pelo menos um número.")
+  .regex(/[^A-Za-z0-9]/, "Use pelo menos um símbolo.")
+  .refine((value) => !/^(?:123456789012|password1234|senha123456|qwerty123456|abcdefgh1234)$/i.test(value), "Escolha uma senha menos previsível.")
+  .refine((value) => !/(.)\1{7,}/.test(value), "Evite repetir o mesmo caractere.");
 
 export const loginSchema = z.object({
   email,

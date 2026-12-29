@@ -132,6 +132,7 @@ function Details({ meeting, timeZone }: { meeting: MeetingDetail; timeZone: stri
     ["Duração", r.durationSeconds ? formatClock(r.durationSeconds) : "calculando…"],
     ["Data da gravação", fmtDate(r.recordedAt, timeZone)],
     ["Data da importação", fmtDate(r.importedAt, timeZone)],
+    ...(r.audioExpiresAt ? [[r.audioDeletedAt ? "Áudio apagado em" : "Retenção de áudio até", fmtDate(r.audioDeletedAt ?? r.audioExpiresAt, timeZone)] as [string, string]] : []),
     ["Dispositivo", r.deviceLabel ?? "—"],
     [
       "Verificação de integridade",

@@ -9,7 +9,7 @@ mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL ?? "chrome" });
 const email = `demo.${Date.now()}@exemplo.com.br`;
-const password = "SenhaForte123";
+const password = "SenhaForte123!";
 
 const sizes = {
   celular: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },

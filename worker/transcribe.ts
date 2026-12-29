@@ -1,5 +1,6 @@
 import { ProviderError } from "../lib/providers/errors";
 import { getTranscriptionProvider } from "../lib/transcription";
+import { clampSegmentsToDuration } from "../lib/transcription/clamp";
 import type { Admin } from "./admin";
 import { JobError } from "./errors";
 
@@ -53,7 +54,8 @@ export async function runTranscribe(admin: Admin, job: Job): Promise<Record<stri
     throw toJobError(err, "O serviço de transcrição falhou. Vamos tentar de novo.");
   }
 
-  const duration = result.durationSeconds ?? rec.duration_seconds ?? null;
+  const duration = rec.duration_seconds ?? result.durationSeconds ?? null;
+  const segments = clampSegmentsToDuration(result.segments, duration);
   const { data: saved, error: saveErr } = await admin.rpc("save_transcript", {
     p_job_id: job.id,
     p_payload: {
@@ -64,7 +66,7 @@ export async function runTranscribe(admin: Admin, job: Job): Promise<Record<stri
       confidence: result.confidence,
       is_test: result.isTest,
       request_id: result.requestId,
-      segments: result.segments.map((s) => ({
+      segments: segments.map((s) => ({
         start: s.start,
         end: s.end,
         speaker: s.speaker,

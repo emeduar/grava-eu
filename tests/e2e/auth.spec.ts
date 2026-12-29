@@ -20,7 +20,7 @@ test.describe("autenticação", () => {
 
   test("cadastro, dashboard, navegação, sair e entrar de novo", async ({ page }) => {
     const email = `teste.${Date.now()}.${Math.random().toString(36).slice(2, 7)}@exemplo.com.br`;
-    const password = "SenhaForte123";
+    const password = "SenhaForte123!";
 
     await page.goto("/signup");
     await page.getByLabel("Nome completo").fill("Maria Teste");

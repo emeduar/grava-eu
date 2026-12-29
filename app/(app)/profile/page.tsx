@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ApiKeys } from "@/components/profile/api-keys";
 import { LocationSetting } from "@/components/profile/location-setting";
 import { ProfileForm } from "@/components/profile/profile-form";
+import { PrivacyControls } from "@/components/profile/privacy-controls";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -63,9 +64,14 @@ export default function ProfilePage() {
           </CardHeader>
           <CardContent>
             <Button asChild variant="outline">
-              <Link href="/reset-password">Trocar senha</Link>
+              <Link href="/profile/password">Trocar senha</Link>
             </Button>
           </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Privacidade e dados</CardTitle><CardDescription>Exporte uma cópia dos seus dados ou exclua a conta.</CardDescription></CardHeader>
+          <CardContent><PrivacyControls /></CardContent>
         </Card>
 
         <Suspense fallback={null}>

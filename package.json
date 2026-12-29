@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "postinstall": "node scripts/copy-swagger-assets.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -11,7 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:db": "psql \"${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}\" -v ON_ERROR_STOP=1 -q -f tests/db/rls.sql -f tests/db/capture.sql -f tests/db/documents.sql -f tests/db/organization.sql -f tests/db/admin.sql",
+    "test:db": "psql \"${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}\" -v ON_ERROR_STOP=1 -q -f tests/db/rls.sql -f tests/db/capture.sql -f tests/db/documents.sql -f tests/db/organization.sql -f tests/db/admin.sql -f tests/db/retention.sql",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > types/database.ts",
@@ -47,6 +48,7 @@
     "react-hook-form": "^7.93.0",
     "server-only": "^0.0.1",
     "sonner": "^2.0.8",
+    "swagger-ui-dist": "5.36.0",
     "tailwind-merge": "^3.7.3",
     "tus-js-client": "^4.3.1",
     "zod": "^4.6.7"

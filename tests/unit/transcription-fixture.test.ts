@@ -3,7 +3,6 @@ import {
   buildFixtureSegments,
   createFixtureProvider,
   FIXTURE_DEFAULT_DURATION_SECONDS,
-  FIXTURE_MIN_DURATION_SECONDS,
   FIXTURE_TEXT,
 } from "@/lib/transcription/fixture";
 
@@ -77,9 +76,11 @@ describe("provedor fixture (teste)", () => {
     long.forEach((s, i) => expect(s.end).toBeCloseTo(short[i].end * 10, 1));
   });
 
-  it("aplica a duração mínima", async () => {
+  it("respeita a duração real de um áudio curto", async () => {
     const t = await createFixtureProvider().transcribe({ ...input, durationSeconds: 5 });
-    expect(t.durationSeconds).toBe(FIXTURE_MIN_DURATION_SECONDS);
+    expect(t.durationSeconds).toBe(5);
+    expect(t.segments.at(-1)?.end).toBeLessThanOrEqual(5);
+    expect(t.segments.some((segment) => segment.flags.includes("inaudible"))).toBe(true);
   });
 
   it("usa a duração padrão das opções", async () => {

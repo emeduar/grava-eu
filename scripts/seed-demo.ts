@@ -17,7 +17,7 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(url)) {
 }
 const file = process.argv[2];
 const email = process.argv[3] ?? "demo@grava.eu.local";
-const password = "SenhaForte123";
+const password = "SenhaForte123!";
 
 async function main() {
   const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });

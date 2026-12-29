@@ -38,6 +38,8 @@ export type MeetingDetail = {
     deviceLabel: string | null;
     peaks: number[] | null;
     audioReady: boolean;
+    audioDeletedAt: string | null;
+    audioExpiresAt: string | null;
   } | null;
   audioUrl: string | null;
   /** Muda só quando o arquivo tocado muda (original → áudio preparado). */
@@ -78,10 +80,20 @@ export async function getMeetingDetail(user: CurrentUser, id: string): Promise<M
   ]);
   const r = recs?.[0] ?? null;
 
+  let retentionDays: number | null = 30;
+  if (user.organizationId) {
+    const { data: subscription } = await supabase.from("subscriptions").select("plans (audio_retention_days)").eq("organization_id", user.organizationId).maybeSingle();
+    if (subscription?.plans) retentionDays = subscription.plans.audio_retention_days;
+  }
+  const audioExpiresAt = r && retentionDays !== null
+    ? new Date(new Date(r.imported_at).getTime() + retentionDays * 86_400_000).toISOString()
+    : null;
+  const audioExpired = Boolean(r?.audio_deleted_at || (audioExpiresAt && Date.parse(audioExpiresAt) <= Date.now()));
+
   let audioUrl: string | null = null;
   let audioKey: string | null = null;
   let downloadUrl: string | null = null;
-  if (r && r.status !== "uploading") {
+  if (r && r.status !== "uploading" && !audioExpired) {
     const playable = r.audio_path ?? r.storage_path;
     audioKey = playable;
     const bucket = supabase.storage.from("recordings");
@@ -120,6 +132,8 @@ export async function getMeetingDetail(user: CurrentUser, id: string): Promise<M
           deviceLabel: r.device_label,
           peaks: Array.isArray(r.peaks) ? (r.peaks as number[]) : null,
           audioReady: Boolean(r.audio_path),
+          audioDeletedAt: r.audio_deleted_at,
+          audioExpiresAt,
         }
       : null,
     audioUrl,

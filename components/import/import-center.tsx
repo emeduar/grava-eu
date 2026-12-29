@@ -319,6 +319,7 @@ export function ImportCenter({
           <UploadCloud className="size-7" aria-hidden />
         </span>
         <div className="space-y-1">
+          {limits.audioRetentionDays ? <Alert variant="warning"><p>O áudio enviado será apagado após {limits.audioRetentionDays} dias. A transcrição e os documentos permanecem na conversa.</p></Alert> : null}
           <p className="text-lg font-semibold">
             <span className="hidden md:inline">Arraste seus arquivos aqui</span>
             <span className="md:hidden">Escolha áudios ou vídeos</span>
@@ -329,7 +330,7 @@ export function ImportCenter({
           </p>
           {usage ? (
             <p className="text-muted-foreground text-sm">
-              Restam {formatMinutes(Math.max(usage.minutesLimitSeconds - usage.minutesUsedSeconds, 0))} de transcrição neste mês
+              Restam {formatMinutes(Math.max(Math.floor(usage.minutesLimitSeconds / 60) - Math.floor(usage.minutesUsedSeconds / 60), 0) * 60)} de transcrição neste mês
               (plano {usage.planName}).
             </p>
           ) : null}

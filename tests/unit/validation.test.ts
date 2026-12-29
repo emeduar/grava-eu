@@ -4,9 +4,10 @@ import { profileSchema } from "@/lib/validation/profile";
 
 describe("validação", () => {
   it("cadastro exige senha forte e aceite dos termos", () => {
-    const base = { fullName: "Ana", email: "ana@exemplo.com", password: "abc12345", acceptTerms: true };
+    const base = { fullName: "Ana", email: "ana@exemplo.com", password: "AnaReuniao2026!", acceptTerms: true };
     expect(signupSchema.safeParse(base).success).toBe(true);
     expect(signupSchema.safeParse({ ...base, password: "abcdefgh" }).success).toBe(false);
+    expect(signupSchema.safeParse({ ...base, password: "123456789012" }).success).toBe(false);
     expect(signupSchema.safeParse({ ...base, password: "1234567" }).success).toBe(false);
     expect(signupSchema.safeParse({ ...base, acceptTerms: false }).success).toBe(false);
     expect(signupSchema.safeParse({ ...base, email: "x" }).success).toBe(false);

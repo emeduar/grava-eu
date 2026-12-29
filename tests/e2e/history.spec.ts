@@ -26,7 +26,7 @@ function seedUser(prefix: string): string {
 async function login(page: Page, email: string) {
   await page.goto("/login");
   await page.locator("#email").fill(email);
-  await page.locator("#password").fill("SenhaForte123");
+  await page.locator("#password").fill("SenhaForte123!");
   await page.getByRole("button", { name: /^Entrar$/ }).click();
   await page.waitForURL(/dashboard/);
 }

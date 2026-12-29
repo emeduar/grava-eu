@@ -8,11 +8,9 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Field } from "@/components/auth/field";
-import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import { safeNextPath } from "@/lib/auth/routes";
 import { createClient } from "@/lib/supabase/client";
 import { authErrorMessage, loginSchema, magicLinkSchema, type LoginInput } from "@/lib/validation/auth";
@@ -88,8 +86,6 @@ export function LoginForm({ disabled }: { disabled?: boolean }) {
           <p>O link de acesso é inválido ou expirou. Entre novamente ou peça um novo link.</p>
         </Alert>
       ) : null}
-      <OAuthButtons next={target} disabled={disabled} />
-      <Separator label="ou com e-mail" />
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
         <Field id="email" label="E-mail" error={errors.email?.message}>
           <Input
