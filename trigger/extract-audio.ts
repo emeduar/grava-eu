@@ -49,13 +49,14 @@ export const sweepQueue = schedules.task({
   cron: "* * * * *",
   run: async () => {
     const admin = createAdminClient();
-    const { data } = await admin
+    const { data, error } = await admin
       .from("processing_jobs")
       .select("id, attempts")
       .eq("status", "queued")
       .in("kind", supportedKinds())
       .lte("run_after", new Date().toISOString())
       .limit(50);
+    if (error) throw new Error(`sweep-processing-queue: ${error.message}`);
     if (!data?.length) return { dispatched: 0 };
     await tasks.batchTrigger<typeof extractAudioTask>(
       "extract-audio",

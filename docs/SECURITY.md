@@ -17,9 +17,9 @@ Este documento separa controles implementados de provas ainda necessárias. Atua
 
 ## Limitações e verificações abertas
 
-- A política CSP está em **Report-Only**. Não afirmar que o navegador está bloqueando violações até implantar e validar uma política efetiva sem quebrar os fluxos.
+- A CSP passa de **Report-Only** para enforcement nesta revisão, com `object-src 'none'` e bloqueio de framing. O PR inclui CI de build e E2E; confirmar o cabeçalho e os fluxos na prévia antes de publicar.
 - O teste do CI comprova o código na revisão, não o fluxo completo com duas contas reais, consentimento em dispositivo real, microfone, recuperação de conta ou restauração de backup.
-- Não foi encontrada prova da execução da retenção na versão Trigger.dev `20261229.1`.
+- A rotina de retenção da versão Trigger.dev `20261229.1` foi executada com sucesso após corrigir a chave Supabase no ambiente de produção; o job informou zero itens vencidos a purgar.
 - O teste de restauração integral de banco e Storage está pendente.
 - Não foi comprovado se a proteção contra senhas comprometidas está habilitada no plano/configuração Supabase atual. A validação local de formato/senhas comuns não substitui essa proteção.
 - Não há ambiente Supabase de homologação isolado confirmado.
