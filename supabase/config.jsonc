@@ -212,7 +212,7 @@
     "minimum_password_length": 12,
     // Passwords that do not meet the following requirements will be rejected as weak. Supported values
     // are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
-    "password_requirements": "",
+    "password_requirements": "lower_upper_letters_digits_symbols",
 
     // Configure passkey sign-ins.
     // "passkey": {
@@ -287,24 +287,19 @@
       // (Authentication → Emails → Templates). Passo a passo em docs/EMAILS.md.
       "template": {
         "confirmation": {
-          "subject": "Confirme seu e-mail no Grava Eu",
-          "content_path": "./supabase/templates/confirmation.html"
+          "subject": "Confirm your email address"
         },
         "recovery": {
-          "subject": "Redefina sua senha do Grava Eu",
-          "content_path": "./supabase/templates/recovery.html"
+          "subject": "Reset your password"
         },
         "magic_link": {
-          "subject": "Seu link de acesso ao Grava Eu",
-          "content_path": "./supabase/templates/magic_link.html"
+          "subject": "Your sign-in link"
         },
         "email_change": {
-          "subject": "Confirme seu novo e-mail no Grava Eu",
-          "content_path": "./supabase/templates/email_change.html"
+          "subject": "Confirm your new email address"
         },
         "invite": {
-          "subject": "Você foi convidado para o Grava Eu",
-          "content_path": "./supabase/templates/invite.html"
+          "subject": "You've been invited"
         }
       },
 
