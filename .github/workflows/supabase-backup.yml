@@ -41,7 +41,7 @@ jobs:
       - name: Montar endereço do banco
         shell: bash
         env:
-          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_ID }}
+          PROJECT_REF: ztrxruvxfxzrggvazycm
           POOLER_HOST: ${{ vars.SUPABASE_POOLER_HOST }}
         run: |
           PASS=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"].strip(),safe=""))')
