@@ -45,7 +45,7 @@ jobs:
       - run: npm ci
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.76.9
       - name: Subir Supabase local e aplicar migrations
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
       - name: Testes de isolamento (RLS)

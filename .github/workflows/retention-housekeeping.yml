@@ -1,0 +1,38 @@
+name: Retenção e lixeira — faxina diária
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: retention-housekeeping
+  cancel-in-progress: false
+
+jobs:
+  housekeeping:
+    name: Apagar arquivos vencidos
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_URL: https://ztrxruvxfxzrggvazycm.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      TRASH_RETENTION_DAYS: "30"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Conferir chave do worker
+        shell: bash
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::SUPABASE_SERVICE_ROLE_KEY não está configurada."; exit 1
+          fi
+      - name: Executar retenção de áudio e limpeza da lixeira
+        run: node --import tsx scripts/run-housekeeping.ts
