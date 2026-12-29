@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/types/database";
+import type { Database, Json } from "@/types/database";
+import { recordEvent } from "@/lib/audit/record";
 import type { ExportSegment } from "@/lib/transcript/formats";
 
 /**
@@ -415,11 +416,26 @@ export async function updateMeeting(sb: Sb, userId: string, id: string, patch: M
     row.folder_id = patch.folderId;
   }
   if (Object.keys(row).length) {
-    const { data, error } = await sb.from("meetings").update(row).eq("id", id).is("deleted_at", null).select("id");
+    const { data: before } = await sb.from("meetings").select("title, folder_id").eq("id", id).maybeSingle();
+    const { data, error } = await sb.from("meetings").update(row).eq("id", id).is("deleted_at", null).select("id, title");
     if (error) throw dbError(error);
     if (!data?.length) throw new CoreError("not_found", "Conversa não encontrada ou sem permissão para alterar.");
+    const title = data[0].title;
+    const base = { entityType: "meeting", entityId: id } as const;
+    if (row.title !== undefined && row.title !== before?.title)
+      await recordEvent(sb, { ...base, action: "meeting.renamed", metadata: { from: before?.title ?? null, to: row.title } });
+    if (row.is_favorite !== undefined) await recordEvent(sb, { ...base, action: "meeting.favorited", metadata: { value: row.is_favorite, title } });
+    if (patch.archived !== undefined) await recordEvent(sb, { ...base, action: "meeting.archived", metadata: { value: patch.archived, title } });
+    if (row.folder_id !== undefined && row.folder_id !== before?.folder_id)
+      await recordEvent(sb, { ...base, action: "meeting.moved", metadata: { title, folder: await folderName(sb, row.folder_id) } });
   }
   if (patch.tagIds) await setMeetingTags(sb, userId, id, patch.tagIds);
+}
+
+async function folderName(sb: Sb, folderId: string | null | undefined): Promise<string | null> {
+  if (!folderId) return null;
+  const { data } = await sb.from("folders").select("name").eq("id", folderId).maybeSingle();
+  return data?.name ?? null;
 }
 
 export async function setMeetingTags(sb: Sb, userId: string, meetingId: string, tagIds: string[]) {
@@ -439,6 +455,15 @@ export async function setMeetingTags(sb: Sb, userId: string, meetingId: string, 
     const { error } = await sb.from("meeting_tags").delete().eq("meeting_id", meetingId).in("tag_id", remove);
     if (error) throw dbError(error);
   }
+  if (add.length || remove.length) {
+    const { data: m } = await sb.from("meetings").select("title").eq("id", meetingId).maybeSingle();
+    await recordEvent(sb, {
+      action: "meeting.tags_changed",
+      entityType: "meeting",
+      entityId: meetingId,
+      metadata: { title: m?.title ?? null, added: add.length, removed: remove.length },
+    });
+  }
 }
 
 export type BulkAction =
@@ -455,25 +480,38 @@ export async function bulkMeetings(sb: Sb, userId: string, ids: string[], action
   const list = [...new Set(ids)].filter(isUuid).slice(0, 200);
   if (!list.length) throw new CoreError("invalid", "Selecione ao menos uma conversa.");
   const now = new Date().toISOString();
-  const update = async (row: Database["public"]["Tables"]["meetings"]["Update"], trashed: boolean) => {
+  const update = async (
+    row: Database["public"]["Tables"]["meetings"]["Update"],
+    trashed: boolean,
+    audit: { action: string; metadata?: Record<string, Json> },
+  ) => {
     let q = sb.from("meetings").update(row).in("id", list).eq("owner_id", userId);
     q = trashed ? q.not("deleted_at", "is", null) : q.is("deleted_at", null);
-    const { data, error } = await q.select("id");
+    const { data, error } = await q.select("id, title");
     if (error) throw dbError(error);
-    return data?.length ?? 0;
+    const changed = data ?? [];
+    if (changed.length) {
+      await recordEvent(sb, {
+        action: audit.action,
+        entityType: "meeting",
+        entityId: changed.length === 1 ? changed[0].id : null,
+        metadata: { ...audit.metadata, count: changed.length, titles: changed.map((m) => m.title) },
+      });
+    }
+    return changed.length;
   };
   switch (action.kind) {
     case "favorite":
-      return update({ is_favorite: action.value }, false);
+      return update({ is_favorite: action.value }, false, { action: "meeting.favorited", metadata: { value: action.value } });
     case "archive":
-      return update({ archived_at: action.value ? now : null }, false);
+      return update({ archived_at: action.value ? now : null }, false, { action: "meeting.archived", metadata: { value: action.value } });
     case "move":
       if (action.folderId !== null && !isUuid(action.folderId)) throw new CoreError("invalid", "Pasta inválida.");
-      return update({ folder_id: action.folderId }, false);
+      return update({ folder_id: action.folderId }, false, { action: "meeting.moved", metadata: { folder: await folderName(sb, action.folderId) } });
     case "trash":
-      return update({ deleted_at: now }, false);
+      return update({ deleted_at: now }, false, { action: "meeting.trashed" });
     case "restore":
-      return update({ deleted_at: null }, true);
+      return update({ deleted_at: null }, true, { action: "meeting.restored" });
     case "tag": {
       if (!isUuid(action.tagId)) throw new CoreError("invalid", "Etiqueta inválida.");
       const { data: mine } = await sb.from("meetings").select("id").in("id", list).eq("owner_id", userId).is("deleted_at", null);
@@ -488,6 +526,12 @@ export async function bulkMeetings(sb: Sb, userId: string, ids: string[], action
         const { error } = await sb.from("meeting_tags").delete().eq("tag_id", action.tagId).in("meeting_id", owned);
         if (error) throw dbError(error);
       }
+      await recordEvent(sb, {
+        action: "meeting.tags_changed",
+        entityType: "meeting",
+        entityId: owned.length === 1 ? owned[0] : null,
+        metadata: { count: owned.length, added: action.value ? 1 : 0, removed: action.value ? 0 : 1 },
+      });
       return owned.length;
     }
     case "purge":
@@ -556,21 +600,25 @@ export async function createFolder(sb: Sb, organizationId: string, name: string,
     .select("id")
     .single();
   if (error) throw dbError(error);
+  await recordEvent(sb, { action: "folder.created", entityType: "folder", entityId: data.id, organizationId, metadata: { name: n } });
   return data.id;
 }
 
 export async function renameFolder(sb: Sb, id: string, name: string) {
   const n = name.trim();
   if (!isUuid(id) || !n || n.length > 80) throw new CoreError("invalid", "Nome inválido.");
-  const { error } = await sb.from("folders").update({ name: n }).eq("id", id);
+  const before = await folderName(sb, id);
+  const { data, error } = await sb.from("folders").update({ name: n }).eq("id", id).select("id");
   if (error) throw dbError(error);
+  if (data?.length && before !== n) await recordEvent(sb, { action: "folder.renamed", entityType: "folder", entityId: id, metadata: { from: before, to: n } });
 }
 
 /** Apagar a pasta não apaga as conversas: elas voltam para "Sem pasta". */
 export async function deleteFolder(sb: Sb, id: string) {
   if (!isUuid(id)) throw new CoreError("invalid", "Pasta inválida.");
-  const { error } = await sb.from("folders").delete().eq("id", id);
+  const { data, error } = await sb.from("folders").delete().eq("id", id).select("name");
   if (error) throw dbError(error);
+  if (data?.length) await recordEvent(sb, { action: "folder.deleted", entityType: "folder", entityId: id, metadata: { name: data[0].name } });
 }
 
 export async function listTags(sb: Sb, userId: string): Promise<(TagRef & { count: number })[]> {
@@ -592,13 +640,15 @@ export async function createTag(sb: Sb, organizationId: string, name: string, co
     .select("id")
     .single();
   if (error) throw dbError(error);
+  await recordEvent(sb, { action: "tag.created", entityType: "tag", entityId: data.id, organizationId, metadata: { name: n } });
   return data.id;
 }
 
 export async function deleteTag(sb: Sb, id: string) {
   if (!isUuid(id)) throw new CoreError("invalid", "Etiqueta inválida.");
-  const { error } = await sb.from("tags").delete().eq("id", id);
+  const { data, error } = await sb.from("tags").delete().eq("id", id).select("name");
   if (error) throw dbError(error);
+  if (data?.length) await recordEvent(sb, { action: "tag.deleted", entityType: "tag", entityId: id, metadata: { name: data[0].name } });
 }
 
 // ---------------------------------------------------------------------------

@@ -5,6 +5,7 @@ describe("rotas de autenticação", () => {
   it("protege as telas internas", () => {
     expect(isProtectedPath("/dashboard")).toBe(true);
     expect(isProtectedPath("/meetings/123")).toBe(true);
+    expect(isProtectedPath("/history")).toBe(true);
     expect(isProtectedPath("/")).toBe(false);
     expect(isProtectedPath("/login")).toBe(false);
     expect(isProtectedPath("/dashboardx")).toBe(false);
@@ -20,6 +21,10 @@ describe("rotas de autenticação", () => {
     expect(safeNextPath("https://malicioso.com")).toBe("/dashboard");
     expect(safeNextPath("//malicioso.com")).toBe("/dashboard");
     expect(safeNextPath("/\\malicioso.com")).toBe("/dashboard");
+    expect(safeNextPath("/\t//malicioso.com")).toBe("/dashboard");
+    expect(safeNextPath("/\n//malicioso.com")).toBe("/dashboard");
+    expect(safeNextPath("/\u0000//malicioso.com")).toBe("/dashboard");
+    expect(safeNextPath("/dashboard?tab=tarefas#lista")).toBe("/dashboard?tab=tarefas#lista");
     expect(safeNextPath(null)).toBe("/dashboard");
   });
 });

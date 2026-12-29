@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import type { Sb } from "@/lib/core/meetings";
 import { publicEnv } from "@/lib/env";
-import { getAdminClient, hasServiceRole } from "@/lib/supabase/admin";
+import { getAdminClient, getAdminClientDiagnostics, hasServiceRole } from "@/lib/supabase/admin";
 import type { Database } from "@/types/database";
 import { extractApiKey, hashApiKey, looksLikeApiKey, type ApiScope } from "./keys";
 
@@ -93,7 +93,14 @@ export async function authenticateRequest(headers: Headers, via: "api" | "mcp"):
     p_via: via,
     p_limit: RATE_LIMIT_PER_MINUTE,
   });
-  if (error) return { status: 500, code: "internal", message: "Falha ao validar a chave." };
+  if (error) {
+    console.error("[api] authenticate_api_key RPC failed", {
+      code: error.code,
+      message: error.message,
+      ...getAdminClientDiagnostics(),
+    });
+    return { status: 500, code: "internal", message: "Falha ao validar a chave." };
+  }
   const r = data as {
     ok: boolean;
     reason?: string;

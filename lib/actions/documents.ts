@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { MINUTES_TEMPLATES } from "@/lib/ai/schema";
 import { getCurrentUser } from "@/lib/auth/session";
+import { recordEvent, type AuditEvent } from "@/lib/audit/record";
 import { dispatchJob } from "@/lib/processing/dispatch";
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,14 +17,33 @@ function errorCode(message: string | undefined): string {
   return m ? m[1] : "unknown";
 }
 
-async function run<T>(meetingId: string, fn: (sb: Awaited<ReturnType<typeof createClient>>) => Promise<{ data: T; error: { message: string } | null }>): Promise<ActionResult<T>> {
+type Sb = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * Executa a ação e, se deu certo, registra no Histórico (`audit`).
+ * Por padrão o registro aponta para a conversa; tarefas informam a própria entidade.
+ */
+async function run<T>(
+  meetingId: string,
+  fn: (sb: Sb) => Promise<{ data: T; error: { message: string } | null }>,
+  audit?: Pick<AuditEvent, "action" | "metadata" | "entityType" | "entityId"> | ((sb: Sb) => Promise<AuditEvent>),
+): Promise<ActionResult<T>> {
   await getCurrentUser();
   if (!uuid.safeParse(meetingId).success) return { ok: false, error: "invalid" };
   const supabase = await createClient();
   const { data, error } = await fn(supabase);
   if (error) return { ok: false, error: errorCode(error.message) };
+  if (audit) {
+    const e = typeof audit === "function" ? await audit(supabase) : audit;
+    await recordEvent(supabase, { entityType: "meeting", entityId: meetingId, ...e });
+  }
   revalidatePath(`/meetings/${meetingId}`);
   return { ok: true, data };
+}
+
+async function taskTitle(sb: Sb, taskId: string): Promise<string | null> {
+  const { data } = await sb.from("action_items").select("title").eq("id", taskId).maybeSingle();
+  return data?.title ?? null;
 }
 
 // ---------------------------------------------------------------------------
@@ -56,7 +76,7 @@ export async function identifySpeaker(input: z.input<typeof identifySchema>): Pr
       p_new: { name: v.name ?? "", company: v.company ?? "", role_title: v.roleTitle ?? "", email: v.email ?? "" },
     });
     return { data: undefined, error: r.error };
-  });
+  }, { action: "speaker.identified", metadata: { name: v.name ?? null, scope: v.scope } });
 }
 
 export async function reassignSegment(meetingId: string, segmentId: string, toSpeakerId: string | null) {
@@ -65,7 +85,7 @@ export async function reassignSegment(meetingId: string, segmentId: string, toSp
   return run(meetingId, async (sb) => {
     const r = await sb.rpc("reassign_segment", { p_segment: segmentId, p_to_speaker: toSpeakerId ?? undefined });
     return { data: undefined, error: r.error };
-  });
+  }, { action: "speaker.reassigned" });
 }
 
 export async function mergeSpeakers(meetingId: string, sourceId: string, targetId: string) {
@@ -73,7 +93,7 @@ export async function mergeSpeakers(meetingId: string, sourceId: string, targetI
   return run(meetingId, async (sb) => {
     const r = await sb.rpc("merge_speakers", { p_meeting: meetingId, p_source: sourceId, p_target: targetId });
     return { data: undefined, error: r.error };
-  });
+  }, { action: "speakers.merged" });
 }
 
 export async function splitSegment(meetingId: string, segmentId: string, charIndex: number, secondSpeakerId: string | null) {
@@ -86,7 +106,7 @@ export async function splitSegment(meetingId: string, segmentId: string, charInd
       p_second_speaker: secondSpeakerId ?? undefined,
     });
     return { data: undefined, error: r.error };
-  });
+  }, { action: "segment.split" });
 }
 
 export async function undoSpeakerChange(meetingId: string, changeId: number) {
@@ -94,7 +114,7 @@ export async function undoSpeakerChange(meetingId: string, changeId: number) {
   return run(meetingId, async (sb) => {
     const r = await sb.rpc("undo_speaker_change", { p_change: changeId });
     return { data: undefined, error: r.error };
-  });
+  }, { action: "speaker_change.undone" });
 }
 
 export async function editSegmentText(meetingId: string, segmentId: string, text: string) {
@@ -102,7 +122,7 @@ export async function editSegmentText(meetingId: string, segmentId: string, text
   return run(meetingId, async (sb) => {
     const r = await sb.rpc("edit_segment_text", { p_segment: segmentId, p_text: text });
     return { data: undefined, error: r.error };
-  });
+  }, { action: "segment.edited" });
 }
 
 // ---------------------------------------------------------------------------
@@ -138,7 +158,7 @@ export async function restoreMinutesVersion(meetingId: string, minutesId: string
   return run(meetingId, async (sb) => {
     const r = await sb.rpc("restore_minutes_version", { p_minutes: minutesId, p_version: version });
     return { data: undefined, error: r.error };
-  });
+  }, { action: "minutes.version_restored", metadata: { version } });
 }
 
 export async function loadMinutesVersion(meetingId: string, minutesId: string, version: number) {
@@ -158,7 +178,7 @@ export async function updateMinutesSettings(meetingId: string, minutesId: string
   return run(meetingId, async (sb) => {
     const r = await sb.rpc("update_minutes_settings", { p_minutes: minutesId, p_header: header, p_footer: footer });
     return { data: undefined, error: r.error };
-  });
+  }, { action: "minutes.settings_updated" });
 }
 
 // ---------------------------------------------------------------------------
@@ -183,9 +203,49 @@ export async function updateTask(meetingId: string, taskId: string, fields: z.in
   const res = await run(meetingId, async (sb) => {
     const r = await sb.rpc("update_action_item", { p_id: taskId, p_fields: p.data as never });
     return { data: undefined, error: r.error };
-  });
+  }, async (sb) => ({
+      action: "task.updated",
+      entityType: "action_item",
+      entityId: taskId,
+      metadata: { title: p.data.title ?? (await taskTitle(sb, taskId)), meeting_id: meetingId, fields: Object.keys(p.data) },
+    }));
   revalidatePath("/tasks");
   return res;
+}
+
+const taskListStatusSchema = z.enum(["todo", "in_progress", "waiting", "blocked", "done", "canceled"]);
+
+/** Conclui uma tarefa da lista geral sem permitir pular a confirmação de sugestão da IA. */
+export async function setTaskListStatus(taskId: string, status: z.input<typeof taskListStatusSchema>) {
+  const parsedId = uuid.safeParse(taskId);
+  const parsedStatus = taskListStatusSchema.safeParse(status);
+  if (!parsedId.success || !parsedStatus.success) return { ok: false, error: "invalid" } as const;
+  await getCurrentUser();
+  const supabase = await createClient();
+  const { data: task, error: readError } = await supabase
+    .from("action_items")
+    .select("id, meeting_id, title, status")
+    .eq("id", taskId)
+    .maybeSingle();
+  if (readError) return { ok: false, error: errorCode(readError.message) } as const;
+  if (!task) return { ok: false, error: "not_found" } as const;
+  if (task.status === "awaiting_confirmation" && parsedStatus.data === "done") {
+    return { ok: false, error: "confirmation_required" } as const;
+  }
+  const { error } = await supabase.rpc("update_action_item", {
+    p_id: taskId,
+    p_fields: { status: parsedStatus.data },
+  });
+  if (error) return { ok: false, error: errorCode(error.message) } as const;
+  await recordEvent(supabase, {
+    action: "task.updated",
+    entityType: "action_item",
+    entityId: taskId,
+    metadata: { title: task.title, meeting_id: task.meeting_id, fields: ["status"] },
+  });
+  revalidatePath("/tasks");
+  if (task.meeting_id) revalidatePath(`/meetings/${task.meeting_id}`);
+  return { ok: true } as const;
 }
 
 export async function createTask(meetingId: string, title: string, assignee: string | null, dueAt: string | null) {
@@ -198,14 +258,17 @@ export async function createTask(meetingId: string, title: string, assignee: str
       p_due_at: dueAt ?? undefined,
     });
     return { data: undefined, error: r.error };
-  });
+  }, { action: "task.created", entityType: "action_item", entityId: null, metadata: { title: title.trim(), meeting_id: meetingId } });
 }
 
 export async function deleteTask(meetingId: string, taskId: string) {
+  if (!uuid.safeParse(taskId).success) return { ok: false, error: "invalid" } as const;
+  let title: string | null = null;
   return run(meetingId, async (sb) => {
+    title = await taskTitle(sb, taskId);
     const r = await sb.rpc("delete_action_item", { p_id: taskId });
     return { data: undefined, error: r.error };
-  });
+  }, async () => ({ action: "task.deleted", entityType: "action_item", entityId: taskId, metadata: { title, meeting_id: meetingId } }));
 }
 
 // ---------------------------------------------------------------------------
@@ -241,5 +304,5 @@ export async function revokeShareLink(meetingId: string, linkId: string) {
   return run(meetingId, async (sb) => {
     const r = await sb.rpc("revoke_share_link", { p_link: linkId });
     return { data: undefined, error: r.error };
-  });
+  }, { action: "meeting.link_revoked" });
 }

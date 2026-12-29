@@ -60,6 +60,9 @@ export function normalizeMime(filename: string, browserType: string): string | n
   const ext = extensionOf(filename);
   if (AUDIO[ext]) return AUDIO[ext];
   if (VIDEO[ext]) return VIDEO[ext];
+  // Com extensão conhecida, não confie no MIME genérico do navegador:
+  // por exemplo, .ts pode ser reportado como video/mp2t embora aqui não seja aceito.
+  if (ext) return null;
   const t = browserType.toLowerCase().split(";")[0].trim();
   if (/^(audio|video)\/[a-z0-9.+-]+$/.test(t)) return t === "audio/x-m4a" ? "audio/mp4" : t;
   return null;
