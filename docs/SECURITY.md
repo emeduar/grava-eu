@@ -1,40 +1,39 @@
-# Segurança e privacidade
+# Segurança e privacidade — estado verificado
 
-## Implementado na etapa 1
+Este documento separa controles implementados de provas ainda necessárias. Atualizado em 29/12/2026 após a publicação do merge `1dcbc711df00c66b054cbeba54b881694704d9a7`.
 
-- **Isolamento**: RLS em todas as tabelas; testes automáticos de isolamento entre usuários e organizações.
-- **Sessão**: cookies httpOnly do Supabase SSR, renovados no `proxy.ts`; JWT validado com `getClaims()`.
-- **Redirecionamento seguro**: `safeNextPath` impede open redirect após login.
-- **Segredos**: só variáveis `NEXT_PUBLIC_*` chegam ao navegador; `.env*` fora do Git; `.env.example` sem valores.
-- **Cabeçalhos HTTP**: HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` (microfone só no próprio app).
-- **Senhas**: mínimo de 8 caracteres com letras e números (no app e no Supabase).
-- **Consentimento de gravação**: confirmação obrigatória antes de gravar, registrada com texto e versão do aviso.
-- **Service worker**: não guarda áudio nem dados pessoais em cache.
+## Controles implementados
 
-## Implementado na etapa 2
+- RLS nas tabelas e testes automatizados de isolamento entre usuários e organizações.
+- Sessões Supabase SSR com cookies `httpOnly`, validação de JWT e redirecionamento de login validado.
+- Segredos de servidor fora do navegador e arquivos `.env*` fora do Git.
+- Storage privado, URLs temporárias para áudio e validação de cota/tamanho no servidor.
+- Consentimento antes da gravação, com texto/versão e registro associados.
+- Política de senha reforçada para mínimo de 12 caracteres e exigência da senha atual para troca; limites de tentativas de autenticação configurados.
+- Exportação e solicitação de exclusão de conta disponíveis no código.
+- `/.well-known/security.txt` publicado, apontando para o canal de avisos de segurança do GitHub.
+- Proteção de `main` exige CI aprovado e bloqueia force push e exclusão.
+- Em produção, `/api/health` respondeu HTTP 200 na verificação de 29/12/2026.
 
-- **Storage privado** (`recordings`): sem acesso público; envio só para o caminho de uma gravação registrada pelo próprio usuário; leitura só por quem pode ver a conversa; player e download com URLs temporárias de 1 h.
-- **Integridade**: SHA-256 calculado no aparelho e conferido pelo worker; tamanho conferido no banco antes de processar.
-- **Limites do plano no banco**: tamanho, duração, armazenamento e lote validados no servidor (`register_upload`), não só na tela.
-- **Fila protegida**: usuários não escrevem em `recordings` nem em `processing_jobs`; o worker usa `service_role`, que nunca vai ao navegador.
-- **Dados no aparelho**: os blocos da gravação ficam no IndexedDB só até o envio ser confirmado, e são ligados ao usuário (não aparecem para outra conta no mesmo aparelho).
+## Limitações e verificações abertas
 
-## Próximas etapas
+- A CSP passa de **Report-Only** para enforcement nesta revisão, com `object-src 'none'` e bloqueio de framing. O PR inclui CI de build e E2E; confirmar o cabeçalho e os fluxos na prévia antes de publicar.
+- O teste do CI comprova o código na revisão, não o fluxo completo com duas contas reais, consentimento em dispositivo real, microfone, recuperação de conta ou restauração de backup.
+- A rotina de retenção da versão Trigger.dev `20261229.1` foi executada com sucesso após corrigir a chave Supabase no ambiente de produção; o job informou zero itens vencidos a purgar.
+- O teste de restauração integral de banco e Storage está pendente.
+- Não foi comprovado se a proteção contra senhas comprometidas está habilitada no plano/configuração Supabase atual. A validação local de formato/senhas comuns não substitui essa proteção.
+- Não há ambiente Supabase de homologação isolado confirmado.
+- O nome/contato do controlador e encarregado (DPO), os termos/política com revisão jurídica e os valores finais de custo/limite precisam ser definidos pelo responsável. Não preencher com dados fictícios.
+- O antigo backup bruto teve janela de exposição num repositório público. O artefato não aparece mais na listagem atual, mas não há prova de que ninguém o baixou. A avaliação do incidente e eventual resposta de privacidade não estão encerradas.
 
-2FA (TOTP), gerenciamento e encerramento remoto de sessões, central de privacidade, exportação/exclusão de conta, CSP com nonce, Sentry sem conteúdo de transcrições, exclusão segura de áudios (retenção).
+## Tratamento de dados e terceiros
 
-## Provedores com transferência internacional (a registrar quando escolhidos)
+A produção usa Supabase em São Paulo (`sa-east-1`). O processamento de transcrição/IA pode transferir conteúdo a provedores fora do Brasil; a política de privacidade deve identificar os fornecedores efetivamente habilitados, finalidade, retenção e bases aplicáveis. Verifique essas configurações antes de declarar conformidade.
 
-Transcrição (Deepgram ou AssemblyAI) e LLM (OpenAI) processam dados fora do Brasil. Usar opções de não treinamento e retenção mínima.
+## Incidente de backup exposto
 
-## Pendências jurídicas
-
-Termos de uso, política de privacidade e encarregado (DPO) dependem de definição e revisão jurídica antes do lançamento comercial.
-
-## Etapa 3 — provedores externos e compartilhamento
-
-- Transcrição (Deepgram/AssemblyAI) e IA (OpenAI) processam o áudio e o texto **fora do Brasil**. OpenAI é chamada com `store: false`. Informar na política de privacidade.
-- O provedor de transcrição recebe só uma URL temporária do áudio (6 h).
-- Ata exibida sem HTML gerado a partir do texto (mesmo leitor dos exportadores), evitando XSS entre quem compartilha.
-- Compartilhamento: por e-mail (o convidado entra com o mesmo e-mail), leitor ou editor, revogável; link público só leitura, token aleatório de 192 bits, validade de 1 a 90 dias, contador de acessos, revogável, lido por `get_shared_meeting` (nunca acesso direto às tabelas).
-- Provedores de TESTE só ligam com `ALLOW_TEST_PROVIDERS=1` e o resultado é marcado como teste.
+1. Preservar os registros do workflow antigo e restringir acesso aos logs conforme necessário.
+2. Verificar junto ao GitHub os registros de download disponíveis, sem inferir ausência de download pela ausência atual do artefato.
+3. Avaliar conteúdo/dados pessoais e impacto com o responsável por privacidade/jurídico.
+4. Registrar decisão, fundamento, responsável e data sobre comunicação a titulares/autoridade, se aplicável.
+5. Manter apenas backups cifrados e ensaiar restauração completa.

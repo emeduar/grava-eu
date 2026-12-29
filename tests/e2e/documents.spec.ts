@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import fs from "node:fs/promises";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -40,6 +41,28 @@ async function login(page: Page, email: string) {
 
 test.describe("transcrição, participantes e documentos", () => {
   test.describe.configure({ timeout: 120_000 });
+
+  test("exporta os dados e permite excluir a conta de teste após reautenticar", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "Fluxo de privacidade roda no desktop.");
+    const { email } = seedMeeting();
+    await login(page, email);
+    await page.goto("/profile");
+
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Exportar meus dados" }).click();
+    const download = await downloadPromise;
+    const downloadPath = await download.path();
+    expect(downloadPath).toBeTruthy();
+    const exported = JSON.parse(await fs.readFile(downloadPath!, "utf8")) as { exportedAt: string; meetings: unknown[] };
+    expect(exported.exportedAt).toBeTruthy();
+    expect(Array.isArray(exported.meetings)).toBe(true);
+
+    await page.getByLabel("Senha atual").fill("SenhaForte123!");
+    await page.getByLabel("Digite EXCLUIR para confirmar").fill("EXCLUIR");
+    await page.getByRole("button", { name: "Excluir conta permanentemente" }).click();
+    await expect(page.getByText("Conta excluída.")).toBeVisible();
+    await page.waitForURL("/");
+  });
 
   test("identifica participante, confere evidência, aprova e exporta a ata, compartilha", async ({ page, browser }) => {
     const { email, meetingId } = seedMeeting();
@@ -134,6 +157,27 @@ test.describe("transcrição, participantes e documentos", () => {
     await p2.goto(link);
     await expect(p2.getByText("Compartilhado com você · somente leitura")).toBeVisible();
     await expect(p2.getByText("Ata aprovada")).toBeVisible();
+    const token = new URL(link).pathname.split("/").pop();
+    expect(token).toMatch(/^[0-9a-f]{48}$/);
+
+    // Links públicos devem carregar o módulo e exportar cada formato.
+    for (const [format, type] of [
+      ["pdf", "application/pdf"],
+      ["docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+      ["md", "text/markdown"],
+    ] as const) {
+      const res = await p2.request.get(`/s/${token}/export?format=${format}`);
+      expect(res.status()).toBe(200);
+      expect(res.headers()["content-type"]).toContain(type);
+      expect((await res.body()).length).toBeGreaterThan(0);
+    }
     await anon.close();
+  });
+
+  test("exportação de link inválido devolve erro de cliente, não 500", async ({ request }) => {
+    const malformed = await request.get("/s/invalid-token/export?format=pdf");
+    expect(malformed.status()).toBe(400);
+    const unknown = await request.get("/s/000000000000000000000000000000000000000000000000/export?format=pdf");
+    expect(unknown.status()).toBe(404);
   });
 });
