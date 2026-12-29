@@ -593,14 +593,14 @@ isOneToOne: false
                   ]
                 },"recordings": {
                   Row: {
-                    "audio_path": string | null,"client_ref": string | null,"created_at": string,"deleted_at": string | null,"device_label": string | null,"duration_seconds": number | null,"external_id": string | null,"id": string,"imported_at": string,"kind": Database["public"]['Enums']["recording_kind"],"language": string,"meeting_id": string,"mime_type": string,"organization_id": string,"original_device": string | null,"original_filename": string | null,"owner_id": string,"peaks": Json | null,"processing_options": NonNullable<Json>,"recorded_at": string | null,"sha256": string | null,"size_bytes": number,"source": Database["public"]['Enums']["import_source"],"status": Database["public"]['Enums']["recording_status"],"storage_path": string,"updated_at": string,"uploaded_at": string | null,"verified_sha256": boolean | null
+                    "audio_deleted_at": string | null,"audio_path": string | null,"client_ref": string | null,"created_at": string,"deleted_at": string | null,"device_label": string | null,"duration_seconds": number | null,"external_id": string | null,"id": string,"imported_at": string,"kind": Database["public"]['Enums']["recording_kind"],"language": string,"meeting_id": string,"mime_type": string,"organization_id": string,"original_device": string | null,"original_filename": string | null,"owner_id": string,"peaks": Json | null,"processing_options": NonNullable<Json>,"recorded_at": string | null,"sha256": string | null,"size_bytes": number,"source": Database["public"]['Enums']["import_source"],"status": Database["public"]['Enums']["recording_status"],"storage_path": string,"updated_at": string,"uploaded_at": string | null,"verified_sha256": boolean | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "audio_path"?: string | null,"client_ref"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"device_label"?: string | null,"duration_seconds"?: number | null,"external_id"?: string | null,"id"?: string,"imported_at"?: string,"kind": Database["public"]['Enums']["recording_kind"],"language"?: string,"meeting_id": string,"mime_type": string,"organization_id": string,"original_device"?: string | null,"original_filename"?: string | null,"owner_id": string,"peaks"?: Json | null,"processing_options"?: NonNullable<Json>,"recorded_at"?: string | null,"sha256"?: string | null,"size_bytes": number,"source"?: Database["public"]['Enums']["import_source"],"status"?: Database["public"]['Enums']["recording_status"],"storage_path": string,"updated_at"?: string,"uploaded_at"?: string | null,"verified_sha256"?: boolean | null
+                    "audio_deleted_at"?: string | null,"audio_path"?: string | null,"client_ref"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"device_label"?: string | null,"duration_seconds"?: number | null,"external_id"?: string | null,"id"?: string,"imported_at"?: string,"kind": Database["public"]['Enums']["recording_kind"],"language"?: string,"meeting_id": string,"mime_type": string,"organization_id": string,"original_device"?: string | null,"original_filename"?: string | null,"owner_id": string,"peaks"?: Json | null,"processing_options"?: NonNullable<Json>,"recorded_at"?: string | null,"sha256"?: string | null,"size_bytes": number,"source"?: Database["public"]['Enums']["import_source"],"status"?: Database["public"]['Enums']["recording_status"],"storage_path": string,"updated_at"?: string,"uploaded_at"?: string | null,"verified_sha256"?: boolean | null
                   }
                   Update: {
-                    "audio_path"?: string | null,"client_ref"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"device_label"?: string | null,"duration_seconds"?: number | null,"external_id"?: string | null,"id"?: string,"imported_at"?: string,"kind"?: Database["public"]['Enums']["recording_kind"],"language"?: string,"meeting_id"?: string,"mime_type"?: string,"organization_id"?: string,"original_device"?: string | null,"original_filename"?: string | null,"owner_id"?: string,"peaks"?: Json | null,"processing_options"?: NonNullable<Json>,"recorded_at"?: string | null,"sha256"?: string | null,"size_bytes"?: number,"source"?: Database["public"]['Enums']["import_source"],"status"?: Database["public"]['Enums']["recording_status"],"storage_path"?: string,"updated_at"?: string,"uploaded_at"?: string | null,"verified_sha256"?: boolean | null
+                    "audio_deleted_at"?: string | null,"audio_path"?: string | null,"client_ref"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"device_label"?: string | null,"duration_seconds"?: number | null,"external_id"?: string | null,"id"?: string,"imported_at"?: string,"kind"?: Database["public"]['Enums']["recording_kind"],"language"?: string,"meeting_id"?: string,"mime_type"?: string,"organization_id"?: string,"original_device"?: string | null,"original_filename"?: string | null,"owner_id"?: string,"peaks"?: Json | null,"processing_options"?: NonNullable<Json>,"recorded_at"?: string | null,"sha256"?: string | null,"size_bytes"?: number,"source"?: Database["public"]['Enums']["import_source"],"status"?: Database["public"]['Enums']["recording_status"],"storage_path"?: string,"updated_at"?: string,"uploaded_at"?: string | null,"verified_sha256"?: boolean | null
                   }
                   Relationships: [
                     {
@@ -929,6 +929,9 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"list_expired_recording_audio":
+{ Args: Record<PropertyKey, never>; Returns: { "path": string, "recording_id": string }[]
+                           },
 "cleanup_api_idempotency":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -964,6 +967,9 @@ isOneToOne: false
                            },
 "import_transcript":
 { Args: { "p_analyze"?: boolean,"p_payload": Json,"p_started_at": string,"p_template"?: string,"p_title": string }; Returns: Json
+                           },
+"mark_expired_recording_audio_deleted":
+{ Args: { "p_ids": string[] }; Returns: number
                            },
 "log_event":
 { Args: { "p_action": string,"p_entity_id"?: string,"p_entity_type"?: string,"p_metadata"?: Json,"p_organization_id"?: string }; Returns: undefined

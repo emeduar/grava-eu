@@ -109,7 +109,7 @@ export function titleFromFilename(filename: string, source: ImportSource): strin
   return (base.charAt(0).toUpperCase() + base.slice(1)).slice(0, 200) || "Arquivo importado";
 }
 
-export type FileLimits = { maxFileBytes: number; maxDurationSeconds: number; maxBatchFiles: number };
+export type FileLimits = { maxFileBytes: number; maxDurationSeconds: number; maxBatchFiles: number; audioRetentionDays?: number | null };
 
 export type ValidationResult = { ok: true; mime: string } | { ok: false; error: string };
 

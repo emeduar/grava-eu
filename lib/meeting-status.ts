@@ -15,6 +15,7 @@ export const MEETING_STATUS: Record<string, { label: string; tone: Tone }> = {
 
 export function meetingStatusText(status: string, source?: string | null, recordingStatus?: string | null) {
   if (source === "transcript" && status === "queued") return { label: "Gerando documentos", tone: "outline" as const };
+  if (source === "transcript" && status === "processing") return { label: "Gerando documentos", tone: "default" as const };
   if (status === "queued" && recordingStatus === "ready") return { label: "Áudio pronto", tone: "accent" as const };
   return MEETING_STATUS[status] ?? { label: status, tone: "outline" as const };
 }

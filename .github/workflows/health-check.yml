@@ -1,0 +1,17 @@
+name: Monitor de saúde
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Conferir API pública
+        run: curl --fail --silent --show-error --retry 2 --retry-delay 5 https://grava-eu.vercel.app/api/health
