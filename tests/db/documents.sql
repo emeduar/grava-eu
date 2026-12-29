@@ -157,6 +157,13 @@ begin
     raise exception 'leitor conseguiu alterar participante';
   exception when insufficient_privilege then null;
   end;
+  begin
+    insert into public.action_items (organization_id, meeting_id, created_by, title)
+    select organization_id, v_m, '66666666-6666-6666-6666-666666666666', 'Tarefa do leitor'
+    from public.meetings where id = v_m;
+    raise exception 'leitor conseguiu inserir tarefa diretamente na conversa';
+  exception when insufficient_privilege then null;
+  end;
   raise notice 'OK: compartilhamento como leitor';
 end $$;
 

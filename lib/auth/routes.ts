@@ -21,6 +21,13 @@ export function isAuthPath(pathname: string): boolean {
 
 /** Evita open redirect: aceita apenas caminhos internos. */
 export function safeNextPath(next: string | null | undefined, fallback = "/dashboard"): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
-  return next;
+  if (!next || /[\u0000-\u001f\u007f\\]/.test(next)) return fallback;
+  try {
+    const base = new URL("https://grava-eu.invalid");
+    const destination = new URL(next, base);
+    if (destination.origin !== base.origin || !destination.pathname.startsWith("/") || destination.pathname.startsWith("//")) return fallback;
+    return `${destination.pathname}${destination.search}${destination.hash}`;
+  } catch {
+    return fallback;
+  }
 }

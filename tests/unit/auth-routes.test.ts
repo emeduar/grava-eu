@@ -21,6 +21,10 @@ describe("rotas de autenticação", () => {
     expect(safeNextPath("https://malicioso.com")).toBe("/dashboard");
     expect(safeNextPath("//malicioso.com")).toBe("/dashboard");
     expect(safeNextPath("/\\malicioso.com")).toBe("/dashboard");
+    expect(safeNextPath("/\t//malicioso.com")).toBe("/dashboard");
+    expect(safeNextPath("/\n//malicioso.com")).toBe("/dashboard");
+    expect(safeNextPath("/\u0000//malicioso.com")).toBe("/dashboard");
+    expect(safeNextPath("/dashboard?tab=tarefas#lista")).toBe("/dashboard?tab=tarefas#lista");
     expect(safeNextPath(null)).toBe("/dashboard");
   });
 });
