@@ -1,5 +1,5 @@
-import { analyzeMeeting, getLlmProvider, MINUTES_TEMPLATES, renderMinutesMarkdown } from "../lib/ai";
-import type { AnalysisInput, MeetingAnalysis, MinutesTemplate } from "../lib/ai";
+import { analyzeIdeas, analyzeMeeting, getLlmProvider, MINUTES_TEMPLATES, renderMinutesMarkdown } from "../lib/ai";
+import type { AnalysisInput, MeetingAnalysis, MinutesTemplate, StoredIdeas } from "../lib/ai";
 import type { Admin } from "./admin";
 import { JobError } from "./errors";
 import { toJobError } from "./transcribe";
@@ -38,7 +38,7 @@ export async function runSummarize(admin: Admin, job: Job): Promise<Record<strin
 
   const { data: meeting } = await admin
     .from("meetings")
-    .select("id, title, started_at, created_at, duration_seconds, owner_id, organization_id, organizations (name)")
+    .select("id, title, mode, started_at, created_at, duration_seconds, owner_id, organization_id, organizations (name)")
     .eq("id", job.meeting_id)
     .single();
   if (!meeting) throw new JobError("meeting_missing", "Conversa não encontrada.", false);
@@ -110,6 +110,8 @@ export async function runSummarize(admin: Admin, job: Job): Promise<Record<strin
     userNotes: (notes ?? []).filter((n) => n.body).map((n) => ({ offsetSeconds: Number(n.offset_seconds), body: n.body! })),
   };
 
+  if (meeting.mode === "ideas") return saveIdeas(admin, job, provider, input, segMap, tr.is_test);
+
   let res;
   try {
     res = await analyzeMeeting(provider, input);
@@ -168,4 +170,45 @@ export async function runSummarize(admin: Admin, job: Job): Promise<Record<strin
   });
   if (error) throw new Error(`save_analysis: ${error.message}`);
   return { ...(saved as Record<string, unknown>), model: res.model, is_test: isTest, warnings: res.warnings.length };
+}
+
+/** Modo Ideias: lista de ideias organizadas, sem ata e sem tarefas sugeridas. */
+async function saveIdeas(
+  admin: Admin,
+  job: Job,
+  provider: NonNullable<ReturnType<typeof getLlmProvider>>,
+  input: AnalysisInput,
+  segMap: Map<string, string>,
+  transcriptIsTest: boolean,
+): Promise<Record<string, unknown>> {
+  let res;
+  try {
+    res = await analyzeIdeas(provider, input);
+  } catch (err) {
+    throw toJobError(err, "A IA não conseguiu organizar as ideias. Vamos tentar de novo.");
+  }
+  const isTest = res.isTest || transcriptIsTest;
+  const content: StoredIdeas = { modo: "ideias", ...mapEvidenceIds(res.analysis, segMap) };
+  const { data: saved, error } = await admin.rpc("save_analysis", {
+    p_job_id: job.id,
+    p_payload: {
+      provider: res.provider,
+      model: res.model,
+      is_test: isTest,
+      template: "ideias",
+      content,
+      warnings: res.warnings,
+      usage: res.usage,
+      minutes_md: null,
+      tasks: [],
+    } as never,
+  });
+  if (error) throw new Error(`save_analysis: ${error.message}`);
+  return {
+    ...(saved as Record<string, unknown>),
+    model: res.model,
+    is_test: isTest,
+    ideas: res.analysis.ideias.length,
+    warnings: res.warnings.length,
+  };
 }

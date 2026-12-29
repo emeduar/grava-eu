@@ -1,5 +1,6 @@
 "use client";
 
+import { setMeetingMode } from "@/lib/actions/documents";
 import { saveMeetingLocation } from "@/lib/actions/location";
 import { saveNotes } from "@/lib/actions/uploads";
 import { extensionFor } from "@/lib/audio/recorder";
@@ -48,6 +49,11 @@ export async function uploadLocalSession(
       session.notes.map((n) => ({ clientRef: n.id, kind: n.kind, offsetSeconds: n.offsetSeconds, body: n.body })),
     );
     if (!saved.ok) throw new Error("notes_failed");
+  }
+  if (session.mode && session.mode !== "meeting") {
+    // O modo decide o resultado da IA: tenta de novo uma vez se falhar.
+    const ok = await setMeetingMode(result.meetingId, session.mode).catch(() => null);
+    if (!ok?.ok) await setMeetingMode(result.meetingId, session.mode).catch(() => undefined);
   }
   if (session.location) {
     // A localização é um extra: se falhar, a gravação continua salva.

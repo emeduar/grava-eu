@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ProviderError } from "@/lib/providers/errors";
 import { meetingAnalysisSchema, type AnalysisInput } from "./schema";
 import { buildAnalysisMessages } from "./prompt";
+import { buildIdeasMessages, ideasAnalysisSchema } from "./ideas";
 import type { LlmProvider, LlmResult } from "./provider";
 
 /**
@@ -71,8 +72,8 @@ function toStrict(node: unknown): unknown {
 }
 
 /** JSON Schema da análise, pronto para o modo strict da OpenAI. */
-export function buildOpenAiJsonSchema(): JsonSchema {
-  const raw = z.toJSONSchema(meetingAnalysisSchema, {
+export function buildOpenAiJsonSchema(schema: z.ZodType = meetingAnalysisSchema): JsonSchema {
+  const raw = z.toJSONSchema(schema, {
     target: "draft-2020-12",
     io: "output",
     unrepresentable: "throw",
@@ -80,18 +81,28 @@ export function buildOpenAiJsonSchema(): JsonSchema {
   return toStrict(raw) as JsonSchema;
 }
 
+export type AnalysisKind = "meeting" | "ideas";
+
+const KINDS = {
+  meeting: { name: SCHEMA_NAME, schema: meetingAnalysisSchema as z.ZodType, messages: buildAnalysisMessages },
+  ideas: { name: "ideas_analysis", schema: ideasAnalysisSchema as z.ZodType, messages: buildIdeasMessages },
+} as const;
+
 export function buildOpenAiRequestBody(
   input: AnalysisInput,
-  opts: { model: string; reasoningEffort?: ReasoningEffort; maxOutputTokens?: number },
+  opts: { model: string; reasoningEffort?: ReasoningEffort; maxOutputTokens?: number; kind?: AnalysisKind },
 ): Record<string, unknown> {
-  const { system, user } = buildAnalysisMessages(input);
+  const kind = KINDS[opts.kind ?? "meeting"];
+  const { system, user } = kind.messages(input);
   const effort = opts.reasoningEffort ?? (supportsReasoning(opts.model) ? "low" : undefined);
   return {
     model: opts.model,
     store: false,
     instructions: system,
     input: [{ role: "user", content: user }],
-    text: { format: { type: "json_schema", name: SCHEMA_NAME, strict: true, schema: buildOpenAiJsonSchema() } },
+    text: {
+      format: { type: "json_schema", name: kind.name, strict: true, schema: buildOpenAiJsonSchema(kind.schema) },
+    },
     ...(effort && supportsReasoning(opts.model) ? { reasoning: { effort } } : {}),
     max_output_tokens: opts.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
   };
@@ -109,6 +120,11 @@ type ResponsesBody = {
 
 /** Lê a resposta da Responses API e devolve o JSON da análise já validado. */
 export function parseOpenAiResponse(body: ResponsesBody): Omit<LlmResult, "requestId"> {
+  const { data, usage } = parseStructured(body, meetingAnalysisSchema);
+  return { analysis: data, usage };
+}
+
+function parseStructured<T>(body: ResponsesBody, schema: z.ZodType<T>): { data: T; usage: LlmResult["usage"] } {
   if (body.status === "failed") {
     throw new ProviderError(
       "provider_failed",
@@ -149,7 +165,7 @@ export function parseOpenAiResponse(body: ResponsesBody): Omit<LlmResult, "reque
   } catch {
     throw new ProviderError("provider_invalid_response", "O serviço de IA devolveu uma resposta inválida.", true);
   }
-  const parsed = meetingAnalysisSchema.safeParse(json);
+  const parsed = schema.safeParse(json);
   if (!parsed.success) {
     throw new ProviderError(
       "provider_invalid_response",
@@ -160,7 +176,7 @@ export function parseOpenAiResponse(body: ResponsesBody): Omit<LlmResult, "reque
   const usage = body.usage
     ? { inputTokens: body.usage.input_tokens ?? 0, outputTokens: body.usage.output_tokens ?? 0 }
     : null;
-  return { analysis: parsed.data, usage };
+  return { data: parsed.data, usage };
 }
 
 function errorForStatus(status: number): ProviderError {
@@ -212,47 +228,57 @@ export type OpenAiProviderOptions = {
 export function createOpenAiProvider(options: OpenAiProviderOptions): LlmProvider {
   const model = options.model ?? DEFAULT_OPENAI_MODEL;
   const baseUrl = (options.baseUrl ?? OPENAI_BASE_URL).replace(/\/+$/, "");
+  async function call<T>(input: AnalysisInput, kind: AnalysisKind, signalIn: AbortSignal | undefined) {
+    const doFetch = options.fetchImpl ?? globalThis.fetch;
+    const timeout = AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+    const signal = signalIn ? AbortSignal.any([signalIn, timeout]) : timeout;
+    const body = buildOpenAiRequestBody(input, {
+      model,
+      reasoningEffort: options.reasoningEffort,
+      maxOutputTokens: options.maxOutputTokens,
+      kind,
+    });
+
+    let res: Response;
+    try {
+      res = await doFetch(`${baseUrl}/responses`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${options.apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal,
+      });
+    } catch (err) {
+      // Cancelamento pedido por quem chamou: repassa sem converter.
+      if (signalIn?.aborted) throw err;
+      if (timeout.aborted) {
+        throw new ProviderError("provider_timeout", "O serviço de IA demorou demais para responder.", true);
+      }
+      throw new ProviderError("provider_network", "Não foi possível falar com o serviço de IA.", true);
+    }
+
+    const requestId = res.headers.get("x-request-id");
+    if (!res.ok) throw errorForStatus(res.status);
+
+    let json: ResponsesBody;
+    try {
+      json = (await res.json()) as ResponsesBody;
+    } catch {
+      throw new ProviderError("provider_invalid_response", "O serviço de IA devolveu uma resposta inválida.", true);
+    }
+    const { data, usage } = parseStructured(json, KINDS[kind].schema as z.ZodType<T>);
+    return { data, usage, requestId: requestId ?? json.id ?? null };
+  }
   return {
     id: "openai",
     model,
     isTest: false,
     async generateAnalysis(input, opts) {
-      const doFetch = options.fetchImpl ?? globalThis.fetch;
-      const timeout = AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-      const signal = opts?.signal ? AbortSignal.any([opts.signal, timeout]) : timeout;
-      const body = buildOpenAiRequestBody(input, {
-        model,
-        reasoningEffort: options.reasoningEffort,
-        maxOutputTokens: options.maxOutputTokens,
-      });
-
-      let res: Response;
-      try {
-        res = await doFetch(`${baseUrl}/responses`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${options.apiKey}`, "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-          signal,
-        });
-      } catch (err) {
-        // Cancelamento pedido por quem chamou: repassa sem converter.
-        if (opts?.signal?.aborted) throw err;
-        if (timeout.aborted) {
-          throw new ProviderError("provider_timeout", "O serviço de IA demorou demais para responder.", true);
-        }
-        throw new ProviderError("provider_network", "Não foi possível falar com o serviço de IA.", true);
-      }
-
-      const requestId = res.headers.get("x-request-id");
-      if (!res.ok) throw errorForStatus(res.status);
-
-      let json: ResponsesBody;
-      try {
-        json = (await res.json()) as ResponsesBody;
-      } catch {
-        throw new ProviderError("provider_invalid_response", "O serviço de IA devolveu uma resposta inválida.", true);
-      }
-      return { ...parseOpenAiResponse(json), requestId: requestId ?? json.id ?? null };
+      const r = await call<LlmResult["analysis"]>(input, "meeting", opts?.signal);
+      return { analysis: r.data, usage: r.usage, requestId: r.requestId };
+    },
+    async generateIdeas(input, opts) {
+      const r = await call<z.infer<typeof ideasAnalysisSchema>>(input, "ideas", opts?.signal);
+      return { analysis: r.data, usage: r.usage, requestId: r.requestId };
     },
   };
 }

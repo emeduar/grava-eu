@@ -17,6 +17,8 @@ import {
   ShieldCheck,
   Square,
   Trash2,
+  Users,
+  Lightbulb,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -48,6 +50,8 @@ import {
   type LocalSession,
 } from "@/lib/recording/local-store";
 import { uploadLocalSession } from "@/lib/recording/upload-session";
+import { CAPTURE_MODES, type CaptureMode } from "@/lib/capture-modes";
+import { ModePicker } from "@/components/meetings/mode-picker";
 import { createClient } from "@/lib/supabase/client";
 import type { PipelineStage } from "@/lib/upload/pipeline";
 import { cn } from "@/lib/utils";
@@ -71,9 +75,9 @@ function newId() {
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-function defaultTitle() {
+function defaultTitle(mode: CaptureMode = "meeting") {
   const d = new Date();
-  return `Gravação de ${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às ${d
+  return `${mode === "ideas" ? "Ideias" : "Gravação"} de ${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às ${d
     .toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
     .replace(":", "h")}`;
 }
@@ -88,6 +92,8 @@ export function Recorder({
   maxDurationSeconds,
   saveLocation = false,
   liveTranscription = false,
+  initialMode = "meeting",
+  autoStart = false,
 }: {
   organizationId: string | null;
   userId: string;
@@ -96,9 +102,17 @@ export function Recorder({
   saveLocation?: boolean;
   /** Mostrar o texto ao vivo enquanto grava (só com a chave do Deepgram no servidor). */
   liveTranscription?: boolean;
+  /** Modo da gravação: Reunião (pede o aviso aos participantes) ou Ideias (só você fala). */
+  initialMode?: CaptureMode;
+  /** Gravar com um toque: começa assim que a tela abre (só em modos sem outras pessoas). */
+  autoStart?: boolean;
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
-  const [consent, setConsent] = useState(false);
+  const [mode, setMode] = useState<CaptureMode>(initialMode);
+  const needsConsent = CAPTURE_MODES[mode].needsConsent;
+  const [consentChecked, setConsent] = useState(false);
+  // Modo Ideias: só a própria pessoa fala, então não há participantes para avisar.
+  const consent = consentChecked || !needsConsent;
   const consentRef = useRef<HTMLInputElement>(null);
   const [playbackFailed, setPlaybackFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -228,7 +242,7 @@ export function Recorder({
   }, []);
 
   async function registerConsent() {
-    if (!organizationId) return;
+    if (!organizationId || !needsConsent) return;
     const supabase = createClient();
     const { error: dbError } = await supabase.from("recording_consents").insert({
       organization_id: organizationId,
@@ -268,6 +282,15 @@ export function Recorder({
     window.addEventListener("online", onOnline);
     return () => window.removeEventListener("online", onOnline);
   }, [phase, upload]);
+
+  // Gravar com um toque: começa sozinho uma única vez, se o modo não pede o aviso aos participantes.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!autoStart || autoStarted.current || needsConsent) return;
+    autoStarted.current = true;
+    void start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart, needsConsent]);
 
   async function start() {
     setError(null);
@@ -348,8 +371,9 @@ export function Recorder({
       const session = await createSession({
         id: newId(),
         userId,
-        title: title.trim() || defaultTitle(),
+        title: title.trim() || defaultTitle(mode),
         mimeType: rec.mimeType || mime || "audio/webm",
+        mode,
         startedAt: new Date().toISOString(),
         deviceLabel: track?.label?.slice(0, 200) || undefined,
       });
@@ -558,6 +582,37 @@ export function Recorder({
     <div className="space-y-6">
       {phase === "idle" ? <PendingRecordings userId={userId} refreshKey={pendingRefresh} /> : null}
 
+      {phase === "idle" ? (
+        <div role="radiogroup" aria-label="O que você vai gravar?" className="grid grid-cols-2 gap-2 sm:max-w-md">
+          {(["ideas", "meeting"] as const).map((m) => {
+            const Icon = m === "ideas" ? Lightbulb : Users;
+            const selected = mode === m;
+            return (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => setMode(m)}
+                className={cn(
+                  "bg-card focus-visible:ring-ring flex items-center gap-2 rounded-xl border p-3 text-left text-sm font-medium focus-visible:ring-2 focus-visible:outline-none",
+                  selected ? "border-primary bg-secondary ring-primary ring-1" : "hover:bg-muted",
+                )}
+              >
+                <Icon
+                  className={cn("size-5 shrink-0", selected ? "text-primary" : "text-muted-foreground")}
+                  aria-hidden
+                />
+                <span>
+                  {CAPTURE_MODES[m].label}
+                  <span className="text-muted-foreground block text-xs font-normal">{CAPTURE_MODES[m].short}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
       {phase === "idle" || phase === "starting" || active ? (
         <div className="space-y-1.5">
           <Label htmlFor="rec-title">Título da conversa</Label>
@@ -765,58 +820,71 @@ export function Recorder({
               </select>
             </div>
           ) : null}
-          <div
-            role="group"
-            aria-labelledby="rec-consent-title"
-            className={cn(
-              "space-y-3 rounded-2xl border-2 p-4 transition-colors",
-              consent ? "border-success/60 bg-success/5" : "border-primary bg-secondary",
-            )}
-          >
-            <div className="flex items-center justify-between gap-3">
-              <h2 id="rec-consent-title" className="flex items-center gap-2 text-base font-semibold">
-                <ShieldCheck className={cn("size-6 shrink-0", consent ? "text-success" : "text-primary")} aria-hidden />
-                Avise quem vai participar
-              </h2>
-              <span
-                className={cn(
-                  "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                  consent ? "bg-success dark:text-profundo text-white" : "bg-accent text-accent-foreground",
-                )}
-              >
-                {consent ? "Confirmado" : "Obrigatório"}
-              </span>
-            </div>
-            <p className="text-sm">
-              Antes de gravar, leia este aviso em voz alta ou cole no chat da reunião. É a lei: as pessoas precisam
-              saber que estão sendo gravadas.
-            </p>
-            <blockquote className="bg-card text-foreground rounded-xl border p-3 text-sm">
-              “{CONSENT_NOTICE_TEXT}”
-            </blockquote>
-            <Button type="button" variant="outline" size="sm" onClick={copyNotice}>
-              <Copy aria-hidden /> Copiar aviso
-            </Button>
-            <label
+          {needsConsent ? (
+            <div
+              role="group"
+              aria-labelledby="rec-consent-title"
               className={cn(
-                "bg-card flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3 text-sm font-medium",
-                consent ? "border-success" : "border-primary",
+                "space-y-3 rounded-2xl border-2 p-4 transition-colors",
+                consent ? "border-success/60 bg-success/5" : "border-primary bg-secondary",
               )}
             >
-              <input
-                ref={consentRef}
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => {
-                  setConsent(e.target.checked);
-                  if (e.target.checked) setError((err) => (err === CONSENT_REQUIRED_MESSAGE ? null : err));
-                }}
-                aria-required="true"
-                className="accent-primary mt-0.5 size-5 shrink-0"
-              />
-              <span>Informei os participantes e tenho autorização para gravar esta conversa.</span>
-            </label>
-          </div>
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="rec-consent-title" className="flex items-center gap-2 text-base font-semibold">
+                  <ShieldCheck
+                    className={cn("size-6 shrink-0", consent ? "text-success" : "text-primary")}
+                    aria-hidden
+                  />
+                  Avise quem vai participar
+                </h2>
+                <span
+                  className={cn(
+                    "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                    consent ? "bg-success dark:text-profundo text-white" : "bg-accent text-accent-foreground",
+                  )}
+                >
+                  {consent ? "Confirmado" : "Obrigatório"}
+                </span>
+              </div>
+              <p className="text-sm">
+                Antes de gravar, leia este aviso em voz alta ou cole no chat da reunião. É a lei: as pessoas precisam
+                saber que estão sendo gravadas.
+              </p>
+              <blockquote className="bg-card text-foreground rounded-xl border p-3 text-sm">
+                “{CONSENT_NOTICE_TEXT}”
+              </blockquote>
+              <Button type="button" variant="outline" size="sm" onClick={copyNotice}>
+                <Copy aria-hidden /> Copiar aviso
+              </Button>
+              <label
+                className={cn(
+                  "bg-card flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3 text-sm font-medium",
+                  consent ? "border-success" : "border-primary",
+                )}
+              >
+                <input
+                  ref={consentRef}
+                  type="checkbox"
+                  checked={consentChecked}
+                  onChange={(e) => {
+                    setConsent(e.target.checked);
+                    if (e.target.checked) setError((err) => (err === CONSENT_REQUIRED_MESSAGE ? null : err));
+                  }}
+                  aria-required="true"
+                  className="accent-primary mt-0.5 size-5 shrink-0"
+                />
+                <span>Informei os participantes e tenho autorização para gravar esta conversa.</span>
+              </label>
+            </div>
+          ) : (
+            <p className="bg-secondary flex items-start gap-2 rounded-2xl p-4 text-sm">
+              <Lightbulb className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
+              <span>
+                Modo Ideias: fale à vontade, só você. No fim, a IA organiza suas ideias por tema. Vai gravar outras
+                pessoas? Escolha <strong>Reunião</strong> acima.
+              </span>
+            </p>
+          )}
           <label className="flex items-start gap-3 text-sm">
             <input
               type="checkbox"
@@ -972,9 +1040,10 @@ export function Recorder({
             <audio controls src={result.url} onError={() => setPlaybackFailed(true)} className="w-full" />
           )}
           <p className="text-muted-foreground text-sm">
-            A gravação foi salva com segurança. Agora o Grava Eu prepara o áudio e gera a transcrição, o resumo e o
-            plano de ação. Acompanhe tudo em Abrir conversa.
+            A gravação foi salva com segurança. Agora o Grava Eu prepara o áudio e gera a transcrição e{" "}
+            {mode === "ideas" ? "a lista de ideias" : "o resumo e o plano de ação"}. Acompanhe tudo em Abrir conversa.
           </p>
+          <ModePicker meetingId={result.meetingId} mode={mode} onChanged={setMode} />
           <div className="flex flex-wrap gap-2">
             <Button asChild>
               <Link href={`/meetings/${result.meetingId}`} prefetch>

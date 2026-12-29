@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { MINUTES_TEMPLATES } from "@/lib/ai/schema";
 import { getCurrentUser } from "@/lib/auth/session";
+import { parseCaptureMode, type CaptureMode } from "@/lib/capture-modes";
 import { recordEvent, type AuditEvent } from "@/lib/audit/record";
 import { dispatchJob } from "@/lib/processing/dispatch";
 import { createClient } from "@/lib/supabase/server";
@@ -123,6 +124,21 @@ export async function editSegmentText(meetingId: string, segmentId: string, text
     const r = await sb.rpc("edit_segment_text", { p_segment: segmentId, p_text: text });
     return { data: undefined, error: r.error };
   }, { action: "segment.edited" });
+}
+
+// ---------------------------------------------------------------------------
+// Modo da gravação (Reunião ou Ideias)
+// ---------------------------------------------------------------------------
+export async function setMeetingMode(meetingId: string, mode: CaptureMode) {
+  if (!parseCaptureMode(mode)) return { ok: false, error: "invalid_mode" } as const;
+  const res = await run(meetingId, async (sb) => {
+    const r = await sb.rpc("set_meeting_mode", { p_meeting: meetingId, p_mode: mode });
+    return { data: (r.data as string | null) ?? null, error: r.error };
+  });
+  if (res.ok && res.data) await dispatchJob(res.data);
+  revalidatePath("/meetings");
+  revalidatePath("/dashboard");
+  return res;
 }
 
 // ---------------------------------------------------------------------------

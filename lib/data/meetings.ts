@@ -1,6 +1,7 @@
 import "server-only";
 import type { CurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import type { CaptureMode } from "@/lib/capture-modes";
 
 export type MeetingNote = { id: string; kind: "note" | "bookmark"; offsetSeconds: number; body: string | null };
 export type MeetingJob = {
@@ -21,6 +22,8 @@ export type MeetingDetail = {
   startedAt: string | null;
   createdAt: string;
   durationSeconds: number | null;
+  /** Modo da gravação: reunião (padrão) ou ideias. */
+  mode: CaptureMode;
   isOwner: boolean;
   recording: {
     id: string;
@@ -57,7 +60,7 @@ export async function getMeetingDetail(user: CurrentUser, id: string): Promise<M
   const supabase = await createClient();
   const { data: m } = await supabase
     .from("meetings")
-    .select("id, title, source, status, started_at, created_at, duration_seconds, owner_id")
+    .select("id, title, source, status, mode, started_at, created_at, duration_seconds, owner_id")
     .eq("id", id)
     .is("deleted_at", null)
     .maybeSingle();
@@ -101,6 +104,7 @@ export async function getMeetingDetail(user: CurrentUser, id: string): Promise<M
     startedAt: m.started_at,
     createdAt: m.created_at,
     durationSeconds: m.duration_seconds,
+    mode: m.mode,
     isOwner,
     location: loc ? { lat: loc.lat, lng: loc.lng, accuracy: loc.accuracy_m, label: loc.label, city: loc.city } : null,
     recording: r

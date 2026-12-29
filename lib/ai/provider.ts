@@ -1,3 +1,4 @@
+import type { IdeasAnalysis } from "./ideas";
 import type { AnalysisInput, MeetingAnalysis } from "./schema";
 import { createFixtureProvider } from "./fixture";
 import { createOpenAiProvider, DEFAULT_OPENAI_MODEL, parseReasoningEffort } from "./openai";
@@ -23,7 +24,15 @@ export interface LlmProvider {
   /** true SOMENTE para o provedor de teste: o app mostra aviso de "dados de teste". */
   isTest: boolean;
   generateAnalysis(input: AnalysisInput, opts?: { signal?: AbortSignal }): Promise<LlmResult>;
+  /** Modo Ideias: lista de ideias organizadas por tema (lib/ai/ideas.ts). */
+  generateIdeas(input: AnalysisInput, opts?: { signal?: AbortSignal }): Promise<LlmIdeasResult>;
 }
+
+export type LlmIdeasResult = {
+  analysis: IdeasAnalysis;
+  usage: LlmUsage | null;
+  requestId: string | null;
+};
 
 export type AiEnv = Record<string, string | undefined>;
 
