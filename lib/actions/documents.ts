@@ -213,6 +213,41 @@ export async function updateTask(meetingId: string, taskId: string, fields: z.in
   return res;
 }
 
+const taskListStatusSchema = z.enum(["todo", "in_progress", "waiting", "blocked", "done", "canceled"]);
+
+/** Conclui uma tarefa da lista geral sem permitir pular a confirmação de sugestão da IA. */
+export async function setTaskListStatus(taskId: string, status: z.input<typeof taskListStatusSchema>) {
+  const parsedId = uuid.safeParse(taskId);
+  const parsedStatus = taskListStatusSchema.safeParse(status);
+  if (!parsedId.success || !parsedStatus.success) return { ok: false, error: "invalid" } as const;
+  await getCurrentUser();
+  const supabase = await createClient();
+  const { data: task, error: readError } = await supabase
+    .from("action_items")
+    .select("id, meeting_id, title, status")
+    .eq("id", taskId)
+    .maybeSingle();
+  if (readError) return { ok: false, error: errorCode(readError.message) } as const;
+  if (!task) return { ok: false, error: "not_found" } as const;
+  if (task.status === "awaiting_confirmation" && parsedStatus.data === "done") {
+    return { ok: false, error: "confirmation_required" } as const;
+  }
+  const { error } = await supabase.rpc("update_action_item", {
+    p_id: taskId,
+    p_fields: { status: parsedStatus.data },
+  });
+  if (error) return { ok: false, error: errorCode(error.message) } as const;
+  await recordEvent(supabase, {
+    action: "task.updated",
+    entityType: "action_item",
+    entityId: taskId,
+    metadata: { title: task.title, meeting_id: task.meeting_id, fields: ["status"] },
+  });
+  revalidatePath("/tasks");
+  if (task.meeting_id) revalidatePath(`/meetings/${task.meeting_id}`);
+  return { ok: true } as const;
+}
+
 export async function createTask(meetingId: string, title: string, assignee: string | null, dueAt: string | null) {
   if (!title.trim() || title.length > 300) return { ok: false, error: "invalid" } as const;
   return run(meetingId, async (sb) => {
